@@ -1,65 +1,157 @@
 [English](README_en.md) | **繁體中文**
 
-# CT-Chat-Router: 多模型 AI 聚合聊天平台
+# FluentBranch
 
-## 專案簡介
-CT-Chat-Router 是一個全端、響應式(RWD)的 AI 聊天應用程式。本專案的核心目標是打造一個能統一呼叫多種大型語言模型 (LLM) 的聚合介面，並在底層資料庫實作了**樹狀對話結構 (Tree-based Conversation)**。使用者可以在單一介面中無縫切換不同的 AI 模型來進行對話與測試。
+多模型 AI 聊天網站。對話不是一條直線而是一棵樹：在 AI 的回覆裡選一段文字，就能從那裡開一條分支追問，主對話不受干擾。
 
-## 展示影片 Demo
+- 正式站：<https://fluentbranch.com>（目前僅限受邀使用者，尚未完全對外開放）
+- 專案內部代號：CT-Chat-Router
+
+## 展示影片
 
 https://github.com/user-attachments/assets/78270ed4-3bd7-4a4c-9262-499483097318
 
-## 核心功能
-* **多模型動態路由 (Multi-Model Routing):** 後端實作了動態路由機制，原生支援 Google Gemini API，並透過 OpenRouter 整合多款開源/免費模型（如 Arcee AI, DeepSeek 等）。
-* **自訂模型注入:** 提供使用者手動輸入任何 OpenRouter 支援的 Model ID 進行即時測試。
-* **樹狀對話分支底層 (Tree-Based Branching - MVP 階段):** 資料庫每一則訊息皆帶有 `parent_id` 形成關聯樹。
-  * *目前實作進度：* 支援從歷史對話中途編輯並開展新的對話分支。目前的 UI 邏輯會優先載入並顯示「最新的時間線」（會暫時隱藏舊的平行分支）。
-  * *未來優化方向：* 開發前端的分支切換器 (Branch Switcher)，讓使用者能自由穿梭在不同的平行對話中。
-* **即時串流輸出 (Real-Time Streaming):** 實作 Server-Sent Events (SSE)，提供如打字機般平滑的文字生成體驗，解決 HTTP 長時間等待的 Timeout 問題。
-* **對話紀錄管理 (CRUD):** 側邊欄功能支援創建新對話、讀取歷史紀錄、自訂對話標題 (Rename) 以及刪除功能。
+## 功能
 
-## 技術棧 (Tech Stack)
-* **前端 (Frontend):** React, Vite, Tailwind CSS, Lucide React
-* **後端 (Backend):** Python, FastAPI, SQLModel (SQLAlchemy), PostgreSQL
-* **架構與部署 (Infrastructure):** Docker & Docker Compose, Render 雲端部署
+**對話與分支**
+- 選取回覆中的文字即可開分支，分支在右側面板開啟，可同時開多個分頁
+- 分支地圖：以樹狀圖檢視整個對話的所有分支（React Flow）
+- 原文中被開過分支的段落會以標記顯示，點擊即可跳到該分支
+- 重新生成回覆、編輯最後一則訊息、複製訊息
+
+**模型**
+- Google Gemini（原生 SDK）與 OpenRouter 上的模型
+- 模型白名單：平台金鑰只能呼叫允許的模型，避免被拿去跑付費模型
+- 使用者可用 OAuth 連結自己的 OpenRouter 帳號，金鑰加密後保存
+
+**串流**
+- 以 SSE 逐字輸出
+- 生成在後端背景執行：切換到別的對話再切回來，會從斷點接著顯示，不會中斷生成
+
+**帳號與用量**
+- Google、GitHub 登入（httpOnly cookie session）
+- 訪客模式：不登入也能試用，之後登入可把訪客對話轉到帳號下
+- 每人每日訊息額度、全站每日上限、每分鐘限流
+- 所有對話與分支都做擁有者檢查，使用者之間互相隔離
+
+**介面**
+- 桌面與手機版面（手機側邊欄為抽屜、長按操作）
+- 未登入時的首頁有可互動的分支示範
+
+## 技術棧
+
+| 層 | 使用 |
+|---|---|
+| 前端 | React 19、Vite 7、Tailwind CSS v4、react-markdown、React Flow、lucide-react |
+| 後端 | Python 3.11+、FastAPI、SQLModel／SQLAlchemy、Alembic、Authlib、slowapi、uv |
+| 資料庫 | PostgreSQL 16（pgvector 映像檔） |
+| 基礎設施 | Docker Compose、nginx、AWS EC2、GitHub Actions |
+
+## 架構重點
+
+**對話樹**：每則訊息有 `parent_id` 指向上一則，根訊息的 `parent_id` 為 `NULL`。讀取對話時用 PostgreSQL 遞迴 CTE 從葉節點往上走回根，組成一條線性對話；刪除時依深度由深到淺刪，避開外鍵衝突。
+
+**分支**：`Branch` 是獨立的資料表，記錄它從哪則訊息的哪一段文字（字元位移與文字快照）開出來。前端用 remark／rehype 的原始碼位移把選取範圍對應回 Markdown 原文，含 emoji 也不會錯位。
+
+**模型路由**：`gemini` 開頭的模型走 `backend/gemini_llm.py`，其他一律走 `backend/openrouter_llm.py`。允許的模型由 `ALLOWED_MODELS` 決定。
+
+**背景生成**：`POST /chat` 把生成交給背景工作，輸出寫進記憶體緩衝區並在結束時寫回資料庫。前端斷線後用 `GET /messages/{id}/stream?offset=N` 從斷點續讀。
 
 ## 專案結構
+
 ```text
 .
 ├── backend/
-│   ├── main.py              # FastAPI 核心應用與 API 路由
-│   ├── models.py            # SQLModel 資料庫綱要 (Message, ChatRequest)
-│   ├── database.py          # 資料庫連線與引擎設定
-│   ├── gemini_llm.py        # Google Gemini SDK 串接邏輯
-│   ├── openrouter_llm.py    # OpenRouter API 串接邏輯
-│   └── Dockerfile           # 後端容器化設定
+│   ├── main.py                # FastAPI 應用：對話、分支、串流、模型選項
+│   ├── auth_routes.py         # OAuth 登入、訪客、登出
+│   ├── openrouter_connect.py  # 連結使用者自己的 OpenRouter 帳號
+│   ├── models.py              # SQLModel 資料表
+│   ├── database.py            # 資料庫連線
+│   ├── gemini_llm.py          # Gemini 串流
+│   ├── openrouter_llm.py      # OpenRouter 串流
+│   ├── alembic/               # 資料庫 migration
+│   └── dev/                   # 測試 harness（假模型）與開發工具
 ├── frontend/
 │   ├── src/
-│   │   ├── App.jsx          # React 主元件與畫面邏輯
-│   │   └── index.css        # Tailwind 樣式設定
-│   └── package.json         # Node 套件依賴
-└── docker-compose.yml       # 多容器編排設定檔
+│   │   ├── App.jsx            # 主畫面
+│   │   ├── components/        # 側邊欄、訊息列表、分支面板等元件
+│   │   └── hooks/
+│   └── e2e/                   # Playwright 測試（API 以 mock 取代）
+├── docs/                      # 各功能的教學與設計說明（HTML）
+├── docker-compose.yml         # 本機開發
+└── docker-compose.prod.yml    # 正式環境
 ```
-## 給開發者的架構筆記 (Architecture Notes)
-1. 遞迴 CTE 與對話樹 (Recursive CTE & Chat Tree)
-為了支援未來的多重分支功能，資料庫不使用單純的 JSON Array 儲存對話，而是採用帶有 parent_id 的 Linked List/Tree 結構。
 
-讀取邏輯 (/chats/{root_id}/history): 後端使用 PostgreSQL 的 Recursive CTE (遞迴通用資料表運算式)。系統會先找出該對話樹中「最新」的葉節點 (Leaf Node)，接著向上遞迴尋找祖先直到根節點 (Root)，最後回傳一條乾淨的線性對話陣列給前端渲染。
+## 本機開發
 
-刪除邏輯: 實作了深度優先 (Depth-First) 的刪除機制，依照節點層級 (Level DESC) 由深至淺刪除，完美避開 Foreign Key Constraint (外鍵約束) 的衝突問題。
+需要：Docker、Node.js 20+、[uv](https://docs.astral.sh/uv/)。
 
-2. 模型路由器 (Model Router)
-後端 main.py 扮演交通警察的角色。當接收到前端請求時，會檢查 request.model 的字首：
+**1. 環境變數**：在專案根目錄建立 `.env`（不進版控）。最少需要：
 
-若為 gemini 開頭，則路由至原生的 Google GenAI SDK。
+| 變數 | 說明 |
+|---|---|
+| `POSTGRES_USER`、`POSTGRES_PASSWORD`、`POSTGRES_DB` | 本機資料庫帳密 |
+| `GOOGLE_API_KEY` | Gemini 金鑰（只用 OpenRouter 可不填） |
+| `OPENROUTER_API_KEY` | OpenRouter 金鑰 |
+| `GOOGLE_CLIENT_ID`、`GOOGLE_CLIENT_SECRET` | Google OAuth（回呼網址 `http://localhost:8000/auth/google/callback`） |
+| `GITHUB_CLIENT_ID`、`GITHUB_CLIENT_SECRET` | GitHub OAuth（回呼網址 `http://localhost:8000/auth/github/callback`） |
+| `CREDENTIAL_ENCRYPTION_KEY` | 加密使用者 OpenRouter 金鑰用的 Fernet 金鑰 |
 
-其餘字串則統一轉發至 openrouter_llm.py 處理，達成單一 API 接口支援無限模型的擴充能力。
+其他可調參數（額度、模型白名單、訪客限制等）及預設值見 `docker-compose.yml` 的 `api.environment`。
 
-## 部署資訊
-本專案已成功容器化 (Dockerized)。部署於 Render Web Service 提供測試Demo：
-因為使用的是免費方案，必須先點開後端網址喚醒，等待載入完成後再點開前端網址即可使用。
-對話紀錄會綁定瀏覽器顯示，但全部記錄會存在資料庫，**請勿輸入任何敏感資訊**。
+**2. 啟動後端與資料庫**
 
-後端:[https://ct-chat-router.onrender.com/](https://ct-chat-router.onrender.com/)
-前端:[https://ai-chat-frontend-smk3.onrender.com/](https://ai-chat-frontend-smk3.onrender.com/)
+```bash
+docker compose up -d
+```
 
+```bash
+docker compose exec api alembic upgrade head
+```
+
+API 在 <http://localhost:8000>，pgAdmin 在 <http://localhost:5050>。後端原始碼掛載進容器，存檔即重載。
+
+**3. 啟動前端**：在 `frontend/.env.local` 寫入 `VITE_API_URL=http://localhost:8000`，然後：
+
+```bash
+cd frontend && npm install && npm run dev
+```
+
+開啟 <http://localhost:5173>。
+
+## 測試
+
+後端 harness 使用假模型與臨時資料庫，不會呼叫真的 LLM。請指向臨時資料庫 `g2_tmp`（需先建立並跑過 `alembic upgrade head`），不要指向開發用的資料庫：
+
+```bash
+cd backend && POSTGRES_DB=g2_tmp ./dev/run_harnesses.sh
+```
+
+前端建置與 E2E 測試（E2E 的 API 全部由 mock 取代）：
+
+```bash
+cd frontend && npm run build
+```
+
+```bash
+cd frontend && npm run test:e2e
+```
+
+每次 push 與對 `main` 的 PR 都會由 GitHub Actions 跑後端 harness 與前端建置（`.github/workflows/ci.yml`）。
+
+## 部署
+
+正式環境在 EC2 上以 `docker-compose.prod.yml` 執行，由 nginx 提供前端並代理 API。更新步驟：
+
+1. `git pull`
+2. `sudo docker compose up -d --build`
+3. 有新增 `backend/alembic/versions/*` 時：`sudo docker compose exec api alembic upgrade head`
+
+首次設定與注意事項見 `docs/20261102_prod-deploy-guide.html`。
+
+## 文件
+
+- `PLAN_v2.md`：產品規劃與進度
+- `BUGS.md`、`BACKLOG.md`：已知問題與待討論需求
+- `DESIGN_P3.md`：分支與標記位移的設計
+- `docs/*.html`：各功能的教學說明
