@@ -1233,3 +1233,77 @@ OpenRouter 授權流程已對照官方文件 `https://openrouter.ai/docs/use-cas
 - 測試的限制：主對話「切換對話停止寫入」有兩層保護（`shouldStop` 與寫入時再檢查）。只拿掉其中一層時 8 條都通過，因為假後端一次送完整段回覆；兩層都拿掉時第 6 條失敗。
 - 瀏覽器驗收（2026-11-16）：使用者跑完清單（桌面與手機），通過。
 - 尚未做：`refactor/app-hooks`（疊在 `test/e2e`、`chore/ci` 之上）未合併。
+
+## X2 規格與驗收：匯出 Markdown（2026-11-29 確認，分支 `feat/export-md`）
+
+教學與決策表：`docs/20261129_(X2)export-markdown-guide.html`。使用者讀完說「開始」才動工。X1（刪除前匯出 JSON）不在本批，仍在 BACKLOG。
+
+**已確認的決定**
+- 兩種匯出模式：單一檔（主線＋所有分支在同一個 `.md`）、資料夾（zip：主檔＋`分支/` 資料夾，一條分支一個檔）。
+- 兩種連結格式：Obsidian `[[wiki 連結]]`、標準 Markdown 相對連結。單一檔的「主線跳到下方分支段落」內部連結也套用。
+- 預設模式與連結格式在側欄底部的「設定」裡選，存在帳號（資料庫）。訪客也能設定；訪客合併到帳號時，帳號沒設過才採用訪客的設定，丟棄（discard）時不帶。
+- 入口：側欄每個對話的 ⋯ 選單只有一個「匯出 Markdown」，照設定匯出。
+- 每則訊息標角色、助理的模型名稱、時間；檔頭有 YAML frontmatter。時間用瀏覽器時區，frontmatter 註明時區。
+- 檔名：`YYYYMMDD-HHmm_標題.md`（zip 為 `.zip`），時間＝匯出當下（瀏覽器時區）。標題中 `/ \ : * ? " < > |` 與控制字元換成 `_`，頭尾空白去掉，最長 80 字；空標題用「對話」。
+
+**行為規格**
+- 資料來源：`GET /chats/{root}/tree`（全部訊息）＋`GET /chats/{root}/branches`（分支清單），兩個都已檢查擁有者，不新增讀取 API。主線＝`branch_id` 為 null 的訊息，分支 X＝`branch_id = X` 的訊息，各自依 `created_at` 升冪。孤兒分支（錨點訊息已不在樹內）不在 `/branches` 回傳中，不匯出。
+- 分支順序：依錨點訊息在其所在線上的位置，再依 `anchor_start` 升冪；分支的分支排在其父分支之後（深度優先）。分支標題為空時用「分支 N」（N 為上述順序的序號）。
+- 單一檔格式：
+  ```
+  ---
+  title: "<標題>"
+  created: <root created_at，瀏覽器時區 ISO 8601，含 offset>
+  exported: <匯出時間，同上>
+  timezone: <IANA 時區，例如 Asia/Taipei>
+  ---
+
+  # <標題>
+
+  ### 🧑 使用者 · 2026-11-29 11:49
+  <內容>
+
+  ### 🤖 助理 · <model_used> · 2026-11-29 11:50
+  <內容>
+
+  ↳ 分支：<連結>（錨點：「<anchor_text>」）
+
+  ## 分支：<分支標題>
+  > 從：<主線 或 分支：父分支標題> · 錨點：「<anchor_text>」
+
+  ### 🧑 使用者 · ...
+  ```
+  `↳ 分支` 行放在錨點訊息之後、下一則訊息之前，每條錨定在該訊息的分支一行。`model_used` 為空時省略該段。
+- 資料夾格式（zip）：`<檔名>/<檔名>.md`（主線，格式同上但不含 `## 分支` 段落）、`<檔名>/分支/<分支標題>.md`（每條分支一個檔，分支的分支也放同一層；檔頭 frontmatter 加 `parent`，開頭一行「← 回到 <連結到父檔>」）。分支檔名衝突時加 ` (2)`、` (3)`。
+- 連結格式：
+  | | wiki | 標準 Markdown |
+  |---|---|---|
+  | 單一檔，主線→分支段落 | `[[#分支：X]]` | `[X](#<slug>)`，slug＝標題轉小寫、空白換 `-`、去掉標點（GitHub 規則） |
+  | zip，主檔→分支檔 | `[[分支/X\|X]]` | `[X](分支/X.md)`（路徑 percent-encode） |
+  | zip，分支檔→父檔 | `[[<父檔名>]]`（父為分支時 `[[分支/Y\|Y]]`） | `[..](../<父檔名>.md)` 或 `[Y](Y.md)` |
+- 設定：`user.settings`（JSONB，可為 null）。有效鍵：`export_format`：`"single"｜"zip"`（預設 `"single"`）；`export_link_style`：`"wiki"｜"markdown"`（預設 `"wiki"`）。`GET /auth/me` 回傳 `settings`（已補上預設值）。`PATCH /auth/settings` body 只接受上述兩鍵（可只給其中一個），未知鍵或不合法的值回 422；身分只來自 cookie；限流 `30/minute`；回傳補上預設值後的完整設定。
+- 設定 UI：側欄底部帳號列下方加「設定」按鈕（訪客與登入者都有），開啟對話框，兩組單選（匯出模式、連結格式）。改了就送 `PATCH`，成功後 `onUserChanged()` 重新讀取 `/auth/me`；失敗時恢復原值並顯示錯誤文字。對話框可用 Esc、點背景、關閉按鈕關閉；手機（< 768）同一個對話框，寬度滿版減左右 16px。
+- 匯出流程：點「匯出 Markdown」→ 選單關閉，該列顯示載入中（避免重複點）→ 抓 tree＋branches → 組檔 → 單一檔用 `Blob` 下載，zip 用 `fflate` 的 `zipSync` 打包後下載 → `URL.revokeObjectURL`。請求失敗時顯示錯誤文字（沿用側欄現有的錯誤呈現），不下載。
+- 安全：匯出只呼叫既有、已檢查擁有者的 GET；新 `PATCH` 只改目前登入者自己的列；下載在瀏覽器本地產生，不經過伺服器；不新增外部來源（`fflate` 打包進 bundle，CSP 不變）。
+
+**任務**（同一個 implementer 依序做，各自 commit，都在 `feat/export-md`；全部做完才 push、開 PR）
+
+| 任務 | 內容 | 檔案 | 驗收 |
+|---|---|---|---|
+| X2-1 | 後端設定：migration 加 `user.settings`（JSONB nullable）；`/auth/me` 回 `settings`；`PATCH /auth/settings`；guest-claim merge 時帳號 `settings` 為 null 才複製訪客的；新 harness 加進 `run_harnesses.sh` | `backend/models.py`、`backend/alembic/versions/<新>_x2_1_user_settings.py`、`backend/auth_routes.py`、`backend/guest.py`、`backend/dev/settings_harness.py`、`backend/dev/run_harnesses.sh` | `docker compose ps` 確認 chat_db 在跑；`cd backend && POSTGRES_DB=x2_tmp ./dev/run_harnesses.sh` → 全部 PASS（含 `PASS settings`）；harness 涵蓋：未登入 401、預設值、合法 PATCH、未知鍵 422、不合法值 422、A 改設定不影響 B、merge 時帳號 null→複製、帳號已設→不覆蓋、discard→不複製；`uv run alembic heads` 只有一個 head |
+| X2-2 | 匯出組檔（純函式，不碰 DOM）：`buildExport({ rootTitle, messages, branches, format, linkStyle, now, timeZone })` 回傳 `{ filename, files: [{ path, content }] }`；檔名清理、時間格式、slug、分支排序都在這裡 | `frontend/src/exportMarkdown.js`、`frontend/dev/check-export.mjs` | `cd frontend && node dev/check-export.mjs`（見下方「X2-2 檢查指令」）→ 印出 `single ok`、`zip ok`；`npm run build`、`npx eslint src/exportMarkdown.js` 通過 |
+| X2-3 | ⋯ 選單「匯出 Markdown」：抓資料、呼叫 `buildExport`、單一檔 Blob 下載／zip（`fflate`）下載、載入中與錯誤狀態 | `frontend/package.json`、`frontend/package-lock.json`、`frontend/src/download.js`、`frontend/src/components/Sidebar.jsx` | `npm run build`、`npx eslint src/download.js src/components/Sidebar.jsx` 通過；`grep -n "匯出 Markdown" frontend/src/components/Sidebar.jsx` 有輸出 |
+| X2-4 | 設定對話框：側欄底部「設定」按鈕、兩組單選、`PATCH` 與失敗還原；X2-3 改讀 `user.settings` | `frontend/src/components/SettingsDialog.jsx`、`frontend/src/components/Sidebar.jsx` | `npm run build`、`npx eslint src/components/SettingsDialog.jsx src/components/Sidebar.jsx` 通過 |
+| X2-5 | E2E：假 API 加 tree／branches／settings；測單一檔下載內容含主線與分支段落、改設定為 zip 後下載檔名為 `.zip`、PATCH 失敗時單選還原 | `frontend/e2e/mockApi.js`、`frontend/e2e/export.spec.js` | `cd frontend && npx playwright test` 全部通過 |
+
+**X2-2 檢查指令**：`frontend/dev/check-export.mjs`（X2-2 一起建立），用固定的假資料（主線 4 則、兩條分支錨在同一則助理訊息、一條分支的分支、一條無標題分支、標題 `a/b?`、`now` 固定為 2026-11-29T03:49:00Z、`timeZone: 'Asia/Taipei'`）呼叫 `buildExport`，assert：檔名 `20261129-1149_a_b_.md`；frontmatter 四個鍵；`↳ 分支` 兩行在錨點訊息之後；分支順序依 `anchor_start`；分支的分支在父分支後；無標題分支名為「分支 N」；zip 模式 `files` 路徑為 `<檔名>/<檔名>.md` 與 `<檔名>/分支/*.md`、同名分支加 ` (2)`；wiki／markdown 兩種連結字串完全相符。執行：`cd frontend && node dev/check-export.mjs` → `single ok`、`zip ok`。
+
+**X2 瀏覽器清單**（桌面 1280 與手機 375 各一次）
+1. 側欄對話 ⋯ 選單有「匯出 Markdown」，位置在「重新命名」上方。
+2. 預設設定下按下 → 下載一個 `.md`，檔名是「匯出時間_標題」，打開看得到 frontmatter、主線、`↳ 分支` 行、每條分支一段。
+3. 「設定」打開對話框，改成「資料夾（zip）」→ 關掉再開，選項仍是 zip；重新整理頁面後仍是 zip。
+4. 再匯出 → 下載 `.zip`，解開後是一個資料夾，裡面有主檔與 `分支/`。
+5. 連結格式改「標準 Markdown」→ 匯出的連結變成 `[X](分支/X.md)`。
+6. 用 Obsidian 打開 zip 解出的資料夾（wiki 格式）→ 主檔的分支連結可以點、分支檔的「← 回到」可以點。
+7. 訪客：可以打開設定、匯出；登入並合併對話後，帳號原本沒設過 → 沿用訪客的設定。
+8. 手機：設定對話框不超出畫面，關閉按鈕點得到；⋯ 選單匯出可下載。
