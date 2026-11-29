@@ -1,7 +1,7 @@
 // 匯出 Markdown 與設定對話框（API 全部由 mockApi 假造）
 import { test, expect } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
-import { mockApi, expectNoUnhandled, exportHandlers, guestUser } from './mockApi';
+import { mockApi, expectNoUnhandled, exportHandlers, guestUser, CHAT_A_HISTORY } from './mockApi';
 import { sidebarChat } from './locators';
 
 async function openExportMenu(page) {
@@ -102,5 +102,23 @@ test('已連結 OpenRouter 時帳號選單多出中斷連結，頁尾不留 Open
   await page.getByRole('menuitem', { name: '中斷 OpenRouter 連結' }).click();
   await expect(page.getByRole('menu')).toHaveCount(0);
   await expect(page.getByRole('dialog', { name: '中斷 OpenRouter 連結？' })).toBeVisible();
+  expectNoUnhandled(api);
+});
+
+test('對話標題列的匯出按鈕下載 .md', async ({ page }) => {
+  const { handlers } = exportHandlers();
+  const api = await mockApi(page, {
+    ...handlers,
+    'GET /chats/a-u1/history': { status: 200, json: CHAT_A_HISTORY },
+  });
+  await page.goto('/');
+  await expect(page.getByRole('button', { name: '匯出 Markdown' })).toHaveCount(0);
+
+  await sidebarChat(page, '甲對話').click();
+  const downloadPromise = page.waitForEvent('download');
+  await page.getByRole('button', { name: '匯出 Markdown' }).click();
+  const download = await downloadPromise;
+
+  expect(download.suggestedFilename()).toMatch(/\.md$/);
   expectNoUnhandled(api);
 });

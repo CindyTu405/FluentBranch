@@ -5,8 +5,7 @@ import { FcGoogle } from 'react-icons/fc';
 import { FaGithub } from 'react-icons/fa';
 import { apiFetch } from '../api';
 import { formatDateTime, groupByTimeRange } from '../dateUtils';
-import { buildExport } from '../exportMarkdown';
-import { downloadExport } from '../download';
+import { useChatExport } from '../hooks/useChatExport';
 import OpenRouterLinkRow from './OpenRouterLinkRow';
 import OpenRouterDisconnectDialog from './OpenRouterDisconnectDialog';
 import SettingsDialog from './SettingsDialog';
@@ -33,8 +32,7 @@ function ChatRow({
     : chat.created_at;
 
   const [menuOpen, setMenuOpen] = useState(false);
-  const [exporting, setExporting] = useState(false);
-  const [exportError, setExportError] = useState(null);
+  const { exporting, exportError, exportChat } = useChatExport(user);
   const menuRef = useRef(null);
 
   // 手機長按開選單：計時器、觸控起點、長按後略過下一次 click 的旗標、
@@ -68,34 +66,10 @@ function ChatRow({
     clearTimeout(touchClearTimerRef.current);
   }, []);
 
-  const onExport = async () => {
+  const onExport = () => {
     if (exporting) return;
     setMenuOpen(false);
-    setExporting(true);
-    setExportError(null);
-    try {
-      const [treeRes, branchRes] = await Promise.all([
-        apiFetch(`/chats/${chat.id}/tree`),
-        apiFetch(`/chats/${chat.id}/branches`),
-      ]);
-      if (!treeRes.ok || !branchRes.ok) throw new Error('export fetch failed');
-      const [messages, branches] = await Promise.all([treeRes.json(), branchRes.json()]);
-      downloadExport(
-        buildExport({
-          rootTitle: chat.title || chat.content,
-          messages,
-          branches,
-          format: user?.settings?.export_format || 'single',
-          linkStyle: user?.settings?.export_link_style || 'wiki',
-          now: new Date(),
-          timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-        }),
-      );
-    } catch {
-      setExportError('匯出失敗，請稍後再試');
-    } finally {
-      setExporting(false);
-    }
+    exportChat({ chatId: chat.id, rootTitle: chat.title || chat.content });
   };
 
   const runAction = (e, fn) => {
