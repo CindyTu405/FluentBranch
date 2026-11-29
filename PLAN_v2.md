@@ -1301,7 +1301,7 @@ OpenRouter 授權流程已對照官方文件 `https://openrouter.ai/docs/use-cas
 
 **狀態（2026-11-29）**：X2-1 `ced3a67`、X2-2 `1052dcd`＋`7b775d5`（檔名再去掉 `#^[]`）、X2-3 `770fa5e`、X2-4 `9ac80a8`＋`874d108`（手機左右 16px）、X2-5 `3029c35`，都在 `feat/export-md`。指令驗收通過：`run_harnesses.sh` 10 passed、`check-export.mjs` single／zip／sanitize ok、build、eslint、Playwright 11 passed。畫面用暫時的 Playwright 腳本（假 API）在 1280／375 看過選單與設定對話框；真後端與瀏覽器清單待使用者驗收。部署要跑 migration（`b8c9d0e1f2a3`）。檢查時發現 BUGS B21（不在本批）。
 
-**驗收修正（2026-11-29，使用者要求）**：側欄底部改為齒輪：登入帳號點齒輪往上開選單「設定／中斷 OpenRouter 連結（僅已連結）／登出」，訪客齒輪在「登入」左邊、直接開設定；未連結時「連結 OpenRouter」仍在底部（`e8bd324`、`6f6d5d8`）。新增 X2-6 `1747476`。Playwright 14 passed；暫時腳本在 1280／375 看過選單位置、標題列按鈕與錯誤提示，無橫向溢出。
+**驗收修正（2026-11-29，使用者要求）**：側欄底部改為齒輪：登入帳號點齒輪往上開選單「設定／中斷 OpenRouter 連結（僅已連結）／登出」，訪客齒輪在「登入」左邊、直接開設定；未連結時「連結 OpenRouter」仍在底部（`e8bd324`、`6f6d5d8`）。新增 X2-6 `1747476`。X2-7 `6133eda`＋`215bbb7`（行內程式碼裡的錨點改放 `↳` 行），`check-export.mjs` 四項 ok。Playwright 14 passed；暫時腳本在 1280／375 看過選單位置、標題列按鈕與錯誤提示，無橫向溢出。
 
 **X2-2 檢查指令**：`frontend/dev/check-export.mjs`（X2-2 一起建立），用固定的假資料（主線 4 則、兩條分支錨在同一則助理訊息、一條分支的分支、一條無標題分支、標題 `a/b?`、`now` 固定為 2026-11-29T03:49:00Z、`timeZone: 'Asia/Taipei'`）呼叫 `buildExport`，assert：檔名 `20261129-1149_a_b_.md`；frontmatter 四個鍵；`↳ 分支` 兩行在錨點訊息之後；分支順序依 `anchor_start`；分支的分支在父分支後；無標題分支名為「分支 N」；zip 模式 `files` 路徑為 `<檔名>/<檔名>.md` 與 `<檔名>/分支/*.md`、同名分支加 ` (2)`；wiki／markdown 兩種連結字串完全相符。執行：`cd frontend && node dev/check-export.mjs` → `single ok`、`zip ok`。
 
