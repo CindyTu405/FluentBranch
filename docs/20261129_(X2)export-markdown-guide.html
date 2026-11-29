@@ -252,7 +252,7 @@ session.execute(text(
     <h2><span class="num">7</span>實作紀錄</h2>
     <table>
       <tr><th>項目</th><th>結果</th></tr>
-      <tr><td>commit</td><td>X2-1 <code>ced3a67</code>、X2-2 <code>1052dcd</code>／<code>7b775d5</code>、X2-3 <code>770fa5e</code>、X2-4 <code>9ac80a8</code>／<code>874d108</code>、X2-5 <code>3029c35</code>（分支 <code>feat/export-md</code>）</td></tr>
+      <tr><td>commit</td><td>X2-1 <code>ced3a67</code>、X2-2 <code>1052dcd</code>／<code>7b775d5</code>、X2-3 <code>770fa5e</code>、X2-4 <code>9ac80a8</code>／<code>874d108</code>、X2-5 <code>3029c35</code>、X2-6 <code>1747476</code>、X2-7 <code>6133eda</code>／<code>215bbb7</code>（分支 <code>feat/export-md</code>）</td></tr>
       <tr><td>跟草稿不同的地方</td><td><code>user.settings</code> 用 <code>JSONB(none_as_null=True)</code>：不加的話 Python 的 <code>None</code> 會存成 JSON <code>null</code> 而不是 SQL NULL，合併訪客時的 <code>IS NULL</code> 永遠不成立（harness 抓到的）。檔名另外去掉 <code>#^[]</code>，避免 Obsidian wiki 連結失效。設定對話框用 portal 掛在 <code>body</code>，因為側欄有 <code>overflow-hidden</code>。側欄沒有現成的錯誤呈現，匯出失敗時在該列下方顯示紅字。</td></tr>
       <tr><td>指令驗收</td><td><code>run_harnesses.sh</code> 10 passed；<code>check-export.mjs</code> single／zip／sanitize ok；build、eslint 通過；Playwright 11 passed（含新增 3 條）</td></tr>
       <tr><td>畫面</td><td>暫時的 Playwright 腳本（假 API）在 1280／375 看過 ⋯ 選單與設定對話框，手機左右各 16px、無水平捲動、Esc 可關。真後端與瀏覽器清單待使用者驗收</td></tr>
