@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>匯出 Markdown 教學 — CT-Chat-Router</title>
+<style>
+  :root {
+    --bg: #f6f7f9;
+    --card: #ffffff;
+    --ink: #1a2233;
+    --muted: #5a6474;
+    --accent: #2563eb;
+    --accent-soft: #e8f0fe;
+    --code-bg: #1e293b;
+    --code-ink: #e2e8f0;
+    --tip: #0f766e;
+    --tip-bg: #ecfdf5;
+    --warn: #b45309;
+    --warn-bg: #fffbeb;
+    --border: #e5e9f0;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", "Microsoft JhengHei", Roboto, Helvetica, Arial, sans-serif;
+    line-height: 1.75; font-size: 16px;
+  }
+  .wrap { max-width: 860px; margin: 0 auto; padding: 24px 20px 80px; }
+  header.hero {
+    background: linear-gradient(135deg, #1e3a8a, #2563eb); color: #fff;
+    border-radius: 16px; padding: 36px 32px; margin-bottom: 28px;
+  }
+  header.hero h1 { margin: 0 0 8px; font-size: 30px; letter-spacing: .5px; }
+  header.hero p { margin: 0; opacity: .9; font-size: 17px; }
+  .badge {
+    display: inline-block; background: rgba(255,255,255,.18); border: 1px solid rgba(255,255,255,.35);
+    padding: 2px 12px; border-radius: 999px; font-size: 13px; margin-bottom: 12px;
+  }
+  section.card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+    padding: 26px 28px; margin-bottom: 22px; box-shadow: 0 1px 3px rgba(16,24,40,.05);
+  }
+  h2 { font-size: 22px; margin: 0 0 14px; padding-bottom: 10px; border-bottom: 2px solid var(--accent-soft); }
+  h2 .num {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 28px; height: 28px; border-radius: 8px; background: var(--accent); color: #fff;
+    font-size: 15px; margin-right: 10px; vertical-align: 2px;
+  }
+  h3 { font-size: 17px; margin: 22px 0 8px; color: #0f172a; }
+  p { margin: 10px 0; }
+  code {
+    font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+    background: #eef2f7; padding: 2px 6px; border-radius: 5px; font-size: .9em; color: #0f172a;
+  }
+  pre {
+    background: var(--code-bg); color: var(--code-ink); padding: 16px 18px;
+    border-radius: 10px; overflow-x: auto; font-size: 13.5px; line-height: 1.6;
+  }
+  pre code { background: none; color: inherit; padding: 0; font-size: inherit; }
+  .cm { color: #8b98ab; }
+  .tip, .warn { border-radius: 10px; padding: 14px 18px; margin: 16px 0; font-size: 15px; }
+  .tip { background: var(--tip-bg); border-left: 4px solid var(--tip); }
+  .warn { background: var(--warn-bg); border-left: 4px solid var(--warn); }
+  .tip b { color: var(--tip); }
+  .warn b { color: var(--warn); }
+  table { border-collapse: collapse; width: 100%; margin: 14px 0; font-size: 14.5px; }
+  th, td { border: 1px solid var(--border); padding: 9px 12px; text-align: left; vertical-align: top; }
+  th { background: #f1f5f9; font-weight: 600; }
+  ul, ol { padding-left: 22px; }
+  li { margin: 6px 0; }
+  .flow { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 10px; margin: 16px 0; }
+  .flow .box {
+    background: var(--accent-soft); border: 1px solid #c7dbff; color: #1e3a8a;
+    border-radius: 10px; padding: 10px 16px; font-weight: 600; font-size: 14.5px; text-align: center;
+  }
+  .flow .arrow { font-size: 22px; color: var(--accent); font-weight: 700; }
+  .muted { color: var(--muted); font-size: 14px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="hero">
+    <span class="badge">CT-Chat-Router · 前後端教學 · X2</span>
+    <h1>把一棵對話樹變成檔案</h1>
+    <p>在瀏覽器裡組出 Markdown、打包 zip、觸發下載，再把使用者偏好存進帳號。</p>
+  </header>
+
+  <section class="card">
+    <h2><span class="num">1</span>這次要做什麼</h2>
+    <div class="flow">
+      <div class="box">⋯「匯出 Markdown」</div><span class="arrow">→</span>
+      <div class="box">GET tree＋branches</div><span class="arrow">→</span>
+      <div class="box">buildExport（純函式）</div><span class="arrow">→</span>
+      <div class="box">Blob／zip 下載</div>
+    </div>
+    <p>另外一條線：側欄底部「設定」→ <code>PATCH /auth/settings</code> → 存進 <code>user.settings</code> → <code>/auth/me</code> 帶回前端，決定匯出走單一檔還是 zip、連結用 wiki 還是標準 Markdown。</p>
+    <p>新概念有五個：<b>Blob 下載</b>、<b>瀏覽器內打包 zip</b>、<b>把樹攤平成「線」</b>、<b>時區格式化</b>、<b>JSONB 設定欄位與嚴格驗證</b>。</p>
+  </section>
+
+  <section class="card">
+    <h2><span class="num">2</span>概念</h2>
+
+    <h3>① Blob 與 object URL：不經伺服器的下載</h3>
+    <p>檔案內容已經在前端記憶體裡，不需要再請伺服器回傳一次。<code>Blob</code> 是「一包位元組＋MIME 類型」；<code>URL.createObjectURL(blob)</code> 給它一個暫時網址（<code>blob:https://…</code>）；把網址塞給一個帶 <code>download</code> 屬性的 <code>&lt;a&gt;</code> 再點一下，瀏覽器就會當成下載。</p>
+    <table>
+      <tr><th>步驟</th><th>為什麼</th></tr>
+      <tr><td><code>new Blob([text], { type: 'text/markdown;charset=utf-8' })</code></td><td>指定 UTF-8，中文才不會變亂碼</td></tr>
+      <tr><td><code>a.download = filename</code></td><td>有這個屬性才是「存檔」而不是「打開網址」；值就是建議檔名</td></tr>
+      <tr><td><code>URL.revokeObjectURL(url)</code></td><td>object URL 會一直佔記憶體直到頁面關閉，用完要釋放</td></tr>
+    </table>
+
+    <h3>② 在瀏覽器裡打包 zip</h3>
+    <p>瀏覽器沒辦法「下載一個資料夾」，所以資料夾模式改成下載一個 zip。zip 格式本身就是「很多路徑＋內容」，路徑裡的 <code>/</code> 就是資料夾。<code>fflate</code> 是很小的純 JS 壓縮套件（約 8 KB），打包進我們的 bundle，不需要從外部 CDN 載入，所以 CSP 不用改。</p>
+    <pre><code>import { zipSync, strToU8 } from 'fflate';
+const bytes = zipSync({
+  '20261129-1149_標題/20261129-1149_標題.md': strToU8(main),
+  '20261129-1149_標題/分支/為什麼用 CTE.md':  strToU8(branch),
+});
+// bytes 是 Uint8Array → new Blob([bytes], { type: 'application/zip' })</code></pre>
+
+    <h3>③ 把一棵樹攤平成「線」</h3>
+    <p><code>/chats/{root}/tree</code> 一次回傳整棵樹的所有訊息。每則訊息都有 <code>branch_id</code>：主線是 <code>null</code>，分支裡的訊息是那條分支的 id。所以不用遞迴走樹，<b>依 <code>branch_id</code> 分組、組內依 <code>created_at</code> 排序</b>就得到每一條線，跟後端 <code>/history</code> 的規則一樣。</p>
+    <pre><code><span class="cm">// 主線與每條分支各自一條線</span>
+const lines = new Map();               <span class="cm">// branch_id（主線為 null）→ 訊息陣列</span>
+for (const m of messages) {
+  const key = m.branch_id ?? null;
+  if (!lines.has(key)) lines.set(key, []);
+  lines.get(key).push(m);
+}
+for (const list of lines.values()) list.sort((a, b) =&gt; a.created_at.localeCompare(b.created_at));</code></pre>
+    <p>分支再依「錨點訊息在線上的位置 → <code>anchor_start</code>」排序；分支的分支（<code>parent_branch_id</code>）排在父分支之後，也就是深度優先。</p>
+
+    <h3>④ 時區：後端給 UTC，前端用瀏覽器時區顯示</h3>
+    <p>後端所有時間都輸出成結尾 <code>Z</code> 的 UTC 字串（<code>to_utc_iso</code>）。前端用 <code>Intl</code> 換成使用者所在時區，時區名稱也從 <code>Intl</code> 取得，寫進 frontmatter：</p>
+    <pre><code>const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;  <span class="cm">// "Asia/Taipei"</span>
+const parts = new Intl.DateTimeFormat('en-CA', {
+  timeZone, year: 'numeric', month: '2-digit', day: '2-digit',
+  hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+}).formatToParts(new Date('2026-11-29T03:49:00Z'));
+<span class="cm">// 取 year/month/day/hour/minute 組成 2026-11-29 11:49 或 20261129-1149</span></code></pre>
+    <div class="tip"><b>為什麼把 <code>now</code> 和 <code>timeZone</code> 當參數傳進 <code>buildExport</code>：</b>函式不自己讀時鐘和時區，同一組輸入永遠得到同一個輸出，檢查腳本才能寫死期望的檔名（<code>20261129-1149_…</code>）。這叫「純函式」，跟 DOM、網路、時間都無關。</div>
+
+    <h3>⑤ 後端：JSONB 設定欄位＋嚴格驗證</h3>
+    <p>設定只有兩個鍵，以後可能再加。開一張新表太重；在 <code>user</code> 加一個可為 null 的 <code>settings</code> JSONB 欄位，null 代表「從沒設過」，讀的時候補上預設值。這個 null 也剛好用來判斷訪客合併時要不要帶設定過去。</p>
+    <pre><code>class SettingsPatch(BaseModel):
+    model_config = ConfigDict(extra="forbid")     <span class="cm"># 未知鍵 → 422</span>
+    export_format: Literal["single", "zip"] | None = None
+    export_link_style: Literal["wiki", "markdown"] | None = None
+
+@router.patch("/settings")
+@limiter.limit("30/minute")
+def update_settings(payload: SettingsPatch, request: Request,
+                    session = Depends(get_session), user = Depends(get_current_user)):
+    merged = {**(user.settings or {}), **payload.model_dump(exclude_none=True)}
+    user.settings = merged          <span class="cm"># 整個換掉：JSONB 原地修改 SQLAlchemy 偵測不到</span>
+    session.add(user); session.commit()
+    return with_defaults(merged)</code></pre>
+    <div class="warn"><b>JSONB 的陷阱：</b><code>user.settings["export_format"] = "zip"</code> 這種原地修改，SQLAlchemy 不知道欄位變了，commit 不會寫入。要嘛整個重新賦值（上面的寫法），要嘛用 <code>MutableDict</code>。</div>
+    <p>安全面：身分只來自 cookie（<code>get_current_user</code>），body 裡沒有任何 user id，所以只能改自己的列；<code>Literal</code> 限制值的範圍，存進資料庫的永遠是已知字串。</p>
+  </section>
+
+  <section class="card">
+    <h2><span class="num">3</span>為什麼這樣設計</h2>
+    <ul>
+      <li><b>前端組檔，不新增匯出 API：</b>需要的資料（tree、branches）已經有檢查擁有者的 GET。多一個匯出端點就多一個要做權限檢查、限流、測試的地方，換來的只是把同樣的字串拼接搬到後端。</li>
+      <li><b>組檔是純函式、獨立檔案：</b><code>exportMarkdown.js</code> 不 import React、不碰 DOM，用 Node 直接跑檢查腳本。Phase 4 的 Obsidian 匯出之後可以直接沿用。</li>
+      <li><b>下載邏輯另放 <code>download.js</code>：</b>Blob、object URL、<code>&lt;a&gt;</code> 這些只在瀏覽器存在的東西集中一處，<code>Sidebar</code> 只負責「抓資料 → 呼叫 → 下載」。</li>
+      <li><b>設定存帳號而不是 localStorage：</b>使用者決定（跨裝置一致）。代價是一個 migration 和一個 PATCH 端點。</li>
+      <li><b>⋯ 只放一個項目：</b>使用者決定，選單不變長；要換模式去設定改。</li>
+    </ul>
+  </section>
+
+  <section class="card">
+    <h2><span class="num">4</span>程式草稿</h2>
+
+    <h3>① <code>exportMarkdown.js</code> 的介面</h3>
+    <pre><code>export function buildExport({ rootTitle, messages, branches, format, linkStyle, now, timeZone }) {
+  const base = `${stamp(now, timeZone)}_${safeName(rootTitle || '對話')}`;
+  const lines = groupLines(messages);                    <span class="cm">// 概念 ③</span>
+  const ordered = orderBranches(branches, lines);        <span class="cm">// 錨點位置 → anchor_start → 深度優先</span>
+  if (format === 'zip') {
+    return { filename: `${base}.zip`, files: [
+      { path: `${base}/${base}.md`, content: renderMain(...) },
+      ...ordered.map(b =&gt; ({ path: `${base}/分支/${b.fileName}.md`, content: renderBranchFile(...) })),
+    ] };
+  }
+  return { filename: `${base}.md`, files: [{ path: `${base}.md`, content: renderSingle(...) }] };
+}</code></pre>
+
+    <h3>② 連結：同一個位置，兩種寫法</h3>
+    <table>
+      <tr><th>位置</th><th>wiki</th><th>標準 Markdown</th></tr>
+      <tr><td>單一檔，主線 → 分支段落</td><td><code>[[#分支：X]]</code></td><td><code>[X](#分支x)</code>（GitHub 的 heading slug 規則）</td></tr>
+      <tr><td>zip，主檔 → 分支檔</td><td><code>[[分支/X|X]]</code></td><td><code>[X](分支/X.md)</code>，路徑要 <code>encodeURI</code>（空白變 <code>%20</code>）</td></tr>
+      <tr><td>zip，分支檔 → 父檔</td><td><code>[[20261129-1149_標題]]</code></td><td><code>[標題](../20261129-1149_標題.md)</code></td></tr>
+    </table>
+    <p>wiki 的 <code>分支/X|X</code>：<code>|</code> 後面是顯示文字。寫完整路徑是為了避免分支標題剛好跟主檔同名時，Obsidian 連錯檔。</p>
+
+    <h3>③ 下載</h3>
+    <pre><code>export function downloadBlob(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const a = Object.assign(document.createElement('a'), { href: url, download: filename });
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() =&gt; URL.revokeObjectURL(url), 0);   <span class="cm">// 等點擊事件跑完再釋放</span>
+}</code></pre>
+
+    <h3>④ 訪客合併時帶設定</h3>
+    <pre><code><span class="cm"># guest.move_user_data 裡，跟搬訊息同一個交易</span>
+session.execute(text(
+    "UPDATE \"user\" SET settings = g.settings FROM \"user\" g "
+    "WHERE \"user\".id = :a AND g.id = :g AND \"user\".settings IS NULL"
+), params)</code></pre>
+    <p>只在帳號的 <code>settings IS NULL</code> 時複製，條件寫在 SQL 裡，不用先讀再判斷。discard 不呼叫 <code>move_user_data</code>，自然不會帶。</p>
+  </section>
+
+  <section class="card">
+    <h2><span class="num">5</span>決策表</h2>
+    <table>
+      <tr><th>問題</th><th>決定</th><th>來源</th></tr>
+      <tr><td>匯出範圍</td><td>兩種都做：單一檔（主線＋分支）、資料夾（主檔＋<code>分支/</code>）</td><td>使用者，2026-11-29</td></tr>
+      <tr><td>資料夾怎麼交付</td><td>zip（<code>fflate</code>），所有瀏覽器與手機都能用</td><td>使用者，2026-11-29</td></tr>
+      <tr><td>連結格式</td><td>wiki 與標準 Markdown 都做，設定選預設；單一檔的內部連結也套用</td><td>使用者，2026-11-29</td></tr>
+      <tr><td>預設設定存哪</td><td>側欄底部「設定」，存帳號（<code>user.settings</code> JSONB）</td><td>使用者，2026-11-29</td></tr>
+      <tr><td>入口</td><td>側欄 ⋯ 選單，一個「匯出 Markdown」，照設定走</td><td>使用者，2026-11-29</td></tr>
+      <tr><td>訊息標註</td><td>助理模型名稱、每則時間、YAML frontmatter 全都要</td><td>使用者，2026-11-29</td></tr>
+      <tr><td>時區</td><td>瀏覽器時區，frontmatter 註明</td><td>使用者，2026-11-29</td></tr>
+      <tr><td>檔名</td><td><code>YYYYMMDD-HHmm_標題</code>，時間＝匯出當下</td><td>使用者，2026-11-29</td></tr>
+      <tr><td>訪客設定</td><td>合併時帳號沒設過才帶過去；discard 不帶</td><td>使用者，2026-11-29</td></tr>
+      <tr><td>資料來源</td><td>既有的 <code>/tree</code>＋<code>/branches</code>，不新增讀取 API；孤兒分支不匯出</td><td>Claude（不影響外觀）</td></tr>
+      <tr><td>分支檔名衝突</td><td>加 <code> (2)</code>、<code> (3)</code>；分支的分支放同一層 <code>分支/</code></td><td>Claude（不影響外觀）</td></tr>
+    </table>
+  </section>
+
+  <section class="card">
+    <h2><span class="num">6</span>練習</h2>
+    <ol>
+      <li>在 DevTools Console 執行：<code>const u = URL.createObjectURL(new Blob(['# 測試'], {type:'text/markdown'})); Object.assign(document.createElement('a'), {href:u, download:'t.md'}).click()</code>。拿掉 <code>download</code> 再試一次，差在哪？</li>
+      <li>把 <code>new Date('2026-11-29T03:49:00Z')</code> 分別用 <code>timeZone: 'Asia/Taipei'</code> 和 <code>'America/New_York'</code> 格式化，檔名的日期會不會不同？</li>
+      <li>為什麼 <code>buildExport</code> 要把 <code>now</code> 當參數，而不是在裡面呼叫 <code>new Date()</code>？</li>
+      <li>如果 <code>PATCH /auth/settings</code> 沒有 <code>extra="forbid"</code>，Pydantic 預設怎麼處理未知鍵？前端把鍵名打錯成 <code>export_fromat</code> 時，有誰會發現？</li>
+      <li>只靠 <code>branch_id</code> 分組就能得到每條線。什麼情況下這個假設會失效？（提示：同一條線上有兩個子訊息。）</li>
+    </ol>
+  </section>
+
+  <section class="card">
+    <h2><span class="num">7</span>實作紀錄</h2>
+    <table>
+      <tr><th>項目</th><th>結果</th></tr>
+      <tr><td>狀態</td><td>尚未開始，等使用者說「開始」</td></tr>
+    </table>
+  </section>
+
+  <p class="muted" style="text-align:center">CT-Chat-Router · 2026-11-29</p>
+
+</div>
+</body>
+</html>
