@@ -86,3 +86,21 @@ test('帳號選單依序列出設定與登出，Escape 關閉', async ({ page })
   await expect(page.getByRole('menu')).toHaveCount(0);
   expectNoUnhandled(api);
 });
+
+test('已連結 OpenRouter 時帳號選單多出中斷連結，頁尾不留 OpenRouter 列', async ({ page }) => {
+  const api = await mockApi(page, {
+    'GET /auth/me': {
+      status: 200,
+      json: guestUser({ is_guest: false, email: 'a@example.com', provider: 'google', openrouter_connected: true }),
+    },
+  });
+  await page.goto('/');
+  await expect(page.getByText('已連結 OpenRouter')).toHaveCount(0);
+  await expect(page.getByRole('link', { name: '連結 OpenRouter' })).toHaveCount(0);
+  await page.getByRole('button', { name: '帳號選單' }).click();
+  await expect(page.getByRole('menuitem')).toHaveText(['設定', '中斷 OpenRouter 連結', '登出']);
+  await page.getByRole('menuitem', { name: '中斷 OpenRouter 連結' }).click();
+  await expect(page.getByRole('menu')).toHaveCount(0);
+  await expect(page.getByRole('dialog', { name: '中斷 OpenRouter 連結？' })).toBeVisible();
+  expectNoUnhandled(api);
+});

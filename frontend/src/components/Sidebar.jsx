@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Plus, ArrowUpDown, Check, X, Trash2, Edit2, MessageSquare, MoreVertical, UserRound, Download, Loader2, Settings, LogOut } from 'lucide-react';
+import { Plus, ArrowUpDown, Check, X, Trash2, Edit2, MessageSquare, MoreVertical, UserRound, Download, Loader2, Settings, LogOut, Unlink } from 'lucide-react';
 import { TbBinaryTree2 } from 'react-icons/tb';
 import { FcGoogle } from 'react-icons/fc';
 import { FaGithub } from 'react-icons/fa';
@@ -7,8 +7,8 @@ import { apiFetch } from '../api';
 import { formatDateTime, groupByTimeRange } from '../dateUtils';
 import { buildExport } from '../exportMarkdown';
 import { downloadExport } from '../download';
-// 帳號區下方的 OpenRouter 列（僅已登入、非訪客）
 import OpenRouterLinkRow from './OpenRouterLinkRow';
+import OpenRouterDisconnectDialog from './OpenRouterDisconnectDialog';
 import SettingsDialog from './SettingsDialog';
 
 // 一列對話：左側載入按鈕 + 右側單一三點選單（分支圖／改名／刪除）
@@ -427,6 +427,7 @@ function Sidebar({
     user?.email || (user?.provider === 'github' ? 'GitHub 帳號' : 'Google 帳號');
   const [loggingOut, setLoggingOut] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [disconnectOpen, setDisconnectOpen] = useState(false);
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
   const accountMenuRef = useRef(null);
 
@@ -620,6 +621,17 @@ function Sidebar({
                   <Settings className="w-3.5 h-3.5" aria-hidden="true" />
                   設定
                 </button>
+                {user?.openrouter_connected === true && (
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => { setAccountMenuOpen(false); setDisconnectOpen(true); }}
+                    className={menuItemClass}
+                  >
+                    <Unlink className="w-3.5 h-3.5" aria-hidden="true" />
+                    中斷 OpenRouter 連結
+                  </button>
+                )}
                 <button
                   type="button"
                   role="menuitem"
@@ -634,12 +646,15 @@ function Sidebar({
             )}
           </div>
         </div>
-        {/* OpenRouter 列放在帳號列下方；收合時 aside 為 w-0 + overflow-hidden，與帳號列一樣被裁掉 */}
-        <OpenRouterLinkRow
-          connected={user?.openrouter_connected === true}
-          onUserChanged={onUserChanged}
-        />
+        {/* 連結入口放在帳號列下方；收合時 aside 為 w-0 + overflow-hidden，與帳號列一樣被裁掉 */}
+        {user?.openrouter_connected !== true && <OpenRouterLinkRow />}
         </>
+        )}
+        {disconnectOpen && (
+          <OpenRouterDisconnectDialog
+            onClose={() => setDisconnectOpen(false)}
+            onUserChanged={onUserChanged}
+          />
         )}
         {settingsOpen && (
           <SettingsDialog
