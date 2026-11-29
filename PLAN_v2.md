@@ -1274,6 +1274,7 @@ OpenRouter 授權流程已對照官方文件 `https://openrouter.ai/docs/use-cas
   ### 🧑 使用者 · ...
   ```
   `↳ 分支` 行放在錨點訊息之後、下一則訊息之前，每條錨定在該訊息的分支一行。`model_used` 為空時省略該段。
+- 內文連結（X2-7，2026-11-29 使用者確認）：有 offset 的分支（App 裡顯示為內文高亮）在匯出時直接把錨點文字變成連結，保留原文字當連結文字，不再出 `↳` 行；沒有 offset 的分支（App 裡的底部入口）維持 `↳ 分支` 行。可內嵌的條件：`anchor_start`／`anchor_end` 為整數、`0 ≤ start < end ≤ content.length`、`content.slice(start, end)` 不含換行與 `` ` * _ ~ [ ] | < > \ ``、不在 ``` 程式碼區塊內、與同訊息其他已內嵌的錨點不重疊；不符合就改放 `↳` 行（內文不動）。同一則訊息多個錨點由右到左替換。連結形式：單一檔 wiki `[[#分支：X|錨點]]`、markdown `[錨點](#<slug>)`；zip 主檔 wiki `[[分支/X|錨點]]`、markdown `[錨點](分支/X.md)`；分支檔內 markdown 用同層路徑 `[錨點](X.md)`。
 - 資料夾格式（zip）：`<檔名>/<檔名>.md`（主線，格式同上但不含 `## 分支` 段落）、`<檔名>/分支/<分支標題>.md`（每條分支一個檔，分支的分支也放同一層；檔頭 frontmatter 加 `parent`，開頭一行「← 回到 <連結到父檔>」）。分支檔名衝突時加 ` (2)`、` (3)`。
 - 連結格式：
   | | wiki | 標準 Markdown |
@@ -1296,6 +1297,7 @@ OpenRouter 授權流程已對照官方文件 `https://openrouter.ai/docs/use-cas
 | X2-4 | 設定對話框：側欄底部「設定」按鈕、兩組單選、`PATCH` 與失敗還原；X2-3 改讀 `user.settings` | `frontend/src/components/SettingsDialog.jsx`、`frontend/src/components/Sidebar.jsx` | `npm run build`、`npx eslint src/components/SettingsDialog.jsx src/components/Sidebar.jsx` 通過 |
 | X2-5 | E2E：假 API 加 tree／branches／settings；測單一檔下載內容含主線與分支段落、改設定為 zip 後下載檔名為 `.zip`、PATCH 失敗時單選還原 | `frontend/e2e/mockApi.js`、`frontend/e2e/export.spec.js` | `cd frontend && npx playwright test` 全部通過 |
 | X2-6 | 頂部列右上角匯出按鈕（桌面與手機，分支面板按鈕左邊）；沒開對話不顯示、回覆串流中停用；與側欄共用 `useChatExport` | `frontend/src/hooks/useChatExport.js`、`frontend/src/components/ChatHeader.jsx`、`frontend/src/components/Sidebar.jsx`、`frontend/src/App.jsx`、`frontend/e2e/export.spec.js` | `npm run build`、eslint 通過；`npx playwright test` 全部通過（含標題列下載 `.md`、起始頁無按鈕） |
+| X2-7 | 有 offset 的分支在匯出時改為內文連結（見「內文連結」規則），沒有 offset 或不能內嵌的維持 `↳` 行；`check-export.mjs` 加對應案例 | `frontend/src/exportMarkdown.js`、`frontend/dev/check-export.mjs` | `cd frontend && node dev/check-export.mjs` → `single ok`、`zip ok`、`sanitize ok`、`inline ok`；`npm run build`、eslint 通過；`npx playwright test` 全部通過 |
 
 **狀態（2026-11-29）**：X2-1 `ced3a67`、X2-2 `1052dcd`＋`7b775d5`（檔名再去掉 `#^[]`）、X2-3 `770fa5e`、X2-4 `9ac80a8`＋`874d108`（手機左右 16px）、X2-5 `3029c35`，都在 `feat/export-md`。指令驗收通過：`run_harnesses.sh` 10 passed、`check-export.mjs` single／zip／sanitize ok、build、eslint、Playwright 11 passed。畫面用暫時的 Playwright 腳本（假 API）在 1280／375 看過選單與設定對話框；真後端與瀏覽器清單待使用者驗收。部署要跑 migration（`b8c9d0e1f2a3`）。檢查時發現 BUGS B21（不在本批）。
 
