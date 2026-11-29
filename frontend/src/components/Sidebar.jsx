@@ -1,16 +1,19 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Plus, ArrowUpDown, Check, X, Trash2, Edit2, MessageSquare, MoreVertical, UserRound } from 'lucide-react';
+import { Plus, ArrowUpDown, Check, X, Trash2, Edit2, MessageSquare, MoreVertical, UserRound, Download, Loader2 } from 'lucide-react';
 import { TbBinaryTree2 } from 'react-icons/tb';
 import { FcGoogle } from 'react-icons/fc';
 import { FaGithub } from 'react-icons/fa';
 import { apiFetch } from '../api';
 import { formatDateTime, groupByTimeRange } from '../dateUtils';
+import { buildExport } from '../exportMarkdown';
+import { downloadExport } from '../download';
 // 帳號區下方的 OpenRouter 列（僅已登入、非訪客）
 import OpenRouterLinkRow from './OpenRouterLinkRow';
 
 // 一列對話：左側載入按鈕 + 右側單一三點選單（分支圖／改名／刪除）
 // 操作項目是真正的 <button>（不巢狀在 <button> 內），可用 Tab 聚焦、Enter／空白鍵觸發。
 function ChatRow({
+  user,
   activeChatId,
   chat,
   sortBy,
@@ -26,6 +29,8 @@ function ChatRow({
     : chat.created_at;
 
   const [menuOpen, setMenuOpen] = useState(false);
+  const [exporting, setExporting] = useState(false);
+  const [exportError, setExportError] = useState(null);
   const menuRef = useRef(null);
 
   // 手機長按開選單：計時器、觸控起點、長按後略過下一次 click 的旗標、
@@ -58,6 +63,36 @@ function ChatRow({
     clearTimeout(longPressTimerRef.current);
     clearTimeout(touchClearTimerRef.current);
   }, []);
+
+  const onExport = async () => {
+    if (exporting) return;
+    setMenuOpen(false);
+    setExporting(true);
+    setExportError(null);
+    try {
+      const [treeRes, branchRes] = await Promise.all([
+        apiFetch(`/chats/${chat.id}/tree`),
+        apiFetch(`/chats/${chat.id}/branches`),
+      ]);
+      if (!treeRes.ok || !branchRes.ok) throw new Error('export fetch failed');
+      const [messages, branches] = await Promise.all([treeRes.json(), branchRes.json()]);
+      downloadExport(
+        buildExport({
+          rootTitle: chat.title || chat.content,
+          messages,
+          branches,
+          format: user?.settings?.export_format || 'single',
+          linkStyle: user?.settings?.export_link_style || 'wiki',
+          now: new Date(),
+          timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+        }),
+      );
+    } catch {
+      setExportError('匯出失敗，請稍後再試');
+    } finally {
+      setExporting(false);
+    }
+  };
 
   const runAction = (e, fn) => {
     setMenuOpen(false);
@@ -212,6 +247,16 @@ function ChatRow({
             <button
               type="button"
               role="menuitem"
+              onClick={onExport}
+              disabled={exporting}
+              className={menuItemClass}
+            >
+              <Download className="w-3.5 h-3.5" />
+              匯出 Markdown
+            </button>
+            <button
+              type="button"
+              role="menuitem"
               onClick={(e) => runAction(e, (ev) => onStartRenaming(ev, chat))}
               className={menuItemClass}
             >
@@ -230,6 +275,15 @@ function ChatRow({
           </div>
         )}
       </div>
+      {exporting && (
+        <div role="status" className="flex items-center gap-1.5 px-3 pb-2 text-xs text-gray-500">
+          <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+          匯出中…
+        </div>
+      )}
+      {exportError && (
+        <p role="alert" className="px-3 pb-2 text-xs text-red-500">{exportError}</p>
+      )}
     </div>
   );
 }
@@ -460,6 +514,7 @@ function Sidebar({
                   ) : (
                     <ChatRow
                       key={chat.id}
+                      user={user}
                       activeChatId={activeChatId}
                       chat={chat}
                       sortBy={sortBy}
