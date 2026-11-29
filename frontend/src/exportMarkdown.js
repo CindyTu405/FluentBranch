@@ -167,7 +167,9 @@ export function buildExport({ rootTitle, messages, branches, format, linkStyle, 
     if (start < 0 || start >= end || end > content.length) return false
     if (/[\n\r`*_~[\]|<>\\]/.test(content.slice(start, end))) return false
     const fences = content.slice(0, start).split('\n').filter((l) => /^ *```/.test(l)).length
-    return fences % 2 === 0
+    if (fences % 2 !== 0) return false
+    const lineHead = content.slice(content.lastIndexOf('\n', start - 1) + 1, start)
+    return (lineHead.match(/`/g) || []).length % 2 === 0
   }
 
   const pickInline = (m) => {

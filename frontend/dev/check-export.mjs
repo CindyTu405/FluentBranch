@@ -190,6 +190,14 @@ console.log('sanitize ok')
     has(s, '↳ 分支：[[#分支：One]]（錨點：「code」）')
   }
   {
+    const ic = 'use `foo bar` here'
+    const at = ic.indexOf('foo')
+    const mm = [msg('m1', 'user', 'q', '10'), msg('m2', 'assistant', ic, '11')]
+    const s = fallback([br('b1', 'One', 'm2', at, null, 'foo', at + 3)], mm).files[0].content
+    has(s, `\n${ic}\n`)
+    has(s, '↳ 分支：[[#分支：One]]（錨點：「foo」）')
+  }
+  {
     const o = [
       br('b1', 'One', 'm2', i1, null, '重點片語', i1 + 4),
       br('b2', 'Two', 'm2', i1 + 2, null, '片語 B', i1 + 6),
