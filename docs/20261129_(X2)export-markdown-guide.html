@@ -231,6 +231,8 @@ session.execute(text(
       <tr><td>檔名</td><td><code>YYYYMMDD-HHmm_標題</code>，時間＝匯出當下</td><td>使用者，2026-11-29</td></tr>
       <tr><td>訪客設定</td><td>合併時帳號沒設過才帶過去；discard 不帶</td><td>使用者，2026-11-29</td></tr>
       <tr><td>資料來源</td><td>既有的 <code>/tree</code>＋<code>/branches</code>，不新增讀取 API；孤兒分支不匯出</td><td>Claude（不影響外觀）</td></tr>
+      <tr><td>分支連結放哪</td><td>有 offset 的分支（App 裡的內文高亮）把錨點文字直接變成連結，像維基百科；保留原文字當連結文字。沒有 offset 的分支（App 裡的底部入口）維持回覆下方的 <code>↳</code> 行</td><td>使用者，2026-11-29</td></tr>
+      <tr><td>不能內嵌時</td><td>錨點跨行、在程式碼裡、含 <code>[ ] | * _ ~ ` &lt; &gt; \</code> 或與另一個錨點重疊 → 內文不動，改放 <code>↳</code> 行。多個錨點由右到左替換，前面的 offset 才不會被改動</td><td>使用者（改放底部）＋Claude（判斷條件）</td></tr>
       <tr><td>分支檔名衝突</td><td>加 <code> (2)</code>、<code> (3)</code>；分支的分支放同一層 <code>分支/</code></td><td>Claude（不影響外觀）</td></tr>
     </table>
   </section>
