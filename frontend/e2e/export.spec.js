@@ -1,7 +1,7 @@
 // 匯出 Markdown 與設定對話框（API 全部由 mockApi 假造）
 import { test, expect } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
-import { mockApi, expectNoUnhandled, exportHandlers } from './mockApi';
+import { mockApi, expectNoUnhandled, exportHandlers, guestUser } from './mockApi';
 import { sidebarChat } from './locators';
 
 async function openExportMenu(page) {
@@ -68,5 +68,21 @@ test('設定儲存失敗時還原選項並顯示錯誤', async ({ page }) => {
   await expect(page.getByRole('alert')).toContainText('設定儲存失敗');
   await expect(single).toBeChecked();
   await expect(zip).not.toBeChecked();
+  expectNoUnhandled(api);
+});
+
+test('帳號選單依序列出設定與登出，Escape 關閉', async ({ page }) => {
+  const api = await mockApi(page, {
+    'GET /auth/me': {
+      status: 200,
+      json: guestUser({ is_guest: false, email: 'a@example.com', provider: 'google' }),
+    },
+  });
+  await page.goto('/');
+  const trigger = page.getByRole('button', { name: '帳號選單' });
+  await trigger.click();
+  await expect(page.getByRole('menuitem')).toHaveText(['設定', '登出']);
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('menu')).toHaveCount(0);
   expectNoUnhandled(api);
 });
