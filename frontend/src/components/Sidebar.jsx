@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Plus, ArrowUpDown, Check, X, Trash2, Edit2, MessageSquare, MoreVertical, UserRound, Download, Loader2 } from 'lucide-react';
+import { Plus, ArrowUpDown, Check, X, Trash2, Edit2, MessageSquare, MoreVertical, UserRound, Download, Loader2, Settings } from 'lucide-react';
 import { TbBinaryTree2 } from 'react-icons/tb';
 import { FcGoogle } from 'react-icons/fc';
 import { FaGithub } from 'react-icons/fa';
@@ -9,6 +9,7 @@ import { buildExport } from '../exportMarkdown';
 import { downloadExport } from '../download';
 // 帳號區下方的 OpenRouter 列（僅已登入、非訪客）
 import OpenRouterLinkRow from './OpenRouterLinkRow';
+import SettingsDialog from './SettingsDialog';
 
 // 一列對話：左側載入按鈕 + 右側單一三點選單（分支圖／改名／刪除）
 // 操作項目是真正的 <button>（不巢狀在 <button> 內），可用 Tab 聚焦、Enter／空白鍵觸發。
@@ -425,6 +426,7 @@ function Sidebar({
   const accountLabel =
     user?.email || (user?.provider === 'github' ? 'GitHub 帳號' : 'Google 帳號');
   const [loggingOut, setLoggingOut] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const onLogout = async () => {
     if (loggingOut) return;
     setLoggingOut(true);
@@ -579,6 +581,21 @@ function Sidebar({
           onUserChanged={onUserChanged}
         />
         </>
+        )}
+        <button
+          type="button"
+          onClick={() => setSettingsOpen(true)}
+          className="mt-1 flex items-center gap-2 w-full min-h-[40px] px-2 text-sm text-gray-700 hover:bg-white/80 rounded-lg cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7DB9DE]"
+        >
+          <Settings className="w-4 h-4 flex-shrink-0 text-gray-500" aria-hidden="true" />
+          設定
+        </button>
+        {settingsOpen && (
+          <SettingsDialog
+            user={user}
+            onClose={() => setSettingsOpen(false)}
+            onUserChanged={onUserChanged}
+          />
         )}
         {/* 訪客才有「回首頁」，放在「隱私權說明」左邊；登入的使用者只有隱私權說明 */}
         <div className="flex items-center gap-3 pl-7">
