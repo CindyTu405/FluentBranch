@@ -279,7 +279,7 @@ def c02_me_for_guest():
           str(body))
     check("G2-2-2c /auth/me has no id or user_id key",
           "id" not in body and "user_id" not in body and set(body) == {
-              "email", "provider", "is_guest", "openrouter_connected", "guest_claim"},
+              "email", "provider", "is_guest", "openrouter_connected", "guest_claim", "settings"},
           str(sorted(body)))
 
 

@@ -5,7 +5,7 @@ set -u
 
 cd "$(dirname "$0")/.."
 
-HARNESSES=(auth quota regenerate branch_entries model_options pool limits guest openrouter_connect)
+HARNESSES=(auth quota regenerate branch_entries model_options pool limits guest openrouter_connect settings)
 
 passed=0
 failed=0

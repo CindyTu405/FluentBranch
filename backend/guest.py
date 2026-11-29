@@ -188,10 +188,18 @@ def delete_guest_user(session: Session, guest_id, *, keep_data: bool) -> None:
 
 
 def move_user_data(session: Session, guest_id, account_id) -> None:
-    """把訪客的訊息與分支的 user_id 改成登入帳號。不 commit：由呼叫端的交易提交。"""
+    """把訪客的訊息與分支的 user_id 改成登入帳號；帳號尚未設定偏好時沿用訪客的。不 commit：由呼叫端的交易提交。"""
     params = {"g": guest_id, "a": account_id}
     session.execute(text("UPDATE message SET user_id = :a WHERE user_id = :g"), params)
     session.execute(text("UPDATE branch SET user_id = :a WHERE user_id = :g"), params)
+    session.execute(
+        text("""
+        UPDATE "user" AS a SET settings = g.settings
+        FROM "user" AS g
+        WHERE a.id = :a AND g.id = :g AND a.settings IS NULL AND g.settings IS NOT NULL
+        """),
+        params,
+    )
 
 
 IP_USAGE_KEEP_DAYS = 2  # guest_ip_usage 保留天數（台灣日期）
