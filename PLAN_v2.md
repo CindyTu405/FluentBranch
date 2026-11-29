@@ -1296,6 +1296,8 @@ OpenRouter 授權流程已對照官方文件 `https://openrouter.ai/docs/use-cas
 | X2-4 | 設定對話框：側欄底部「設定」按鈕、兩組單選、`PATCH` 與失敗還原；X2-3 改讀 `user.settings` | `frontend/src/components/SettingsDialog.jsx`、`frontend/src/components/Sidebar.jsx` | `npm run build`、`npx eslint src/components/SettingsDialog.jsx src/components/Sidebar.jsx` 通過 |
 | X2-5 | E2E：假 API 加 tree／branches／settings；測單一檔下載內容含主線與分支段落、改設定為 zip 後下載檔名為 `.zip`、PATCH 失敗時單選還原 | `frontend/e2e/mockApi.js`、`frontend/e2e/export.spec.js` | `cd frontend && npx playwright test` 全部通過 |
 
+**狀態（2026-11-29）**：X2-1 `ced3a67`、X2-2 `1052dcd`＋`7b775d5`（檔名再去掉 `#^[]`）、X2-3 `770fa5e`、X2-4 `9ac80a8`＋`874d108`（手機左右 16px）、X2-5 `3029c35`，都在 `feat/export-md`。指令驗收通過：`run_harnesses.sh` 10 passed、`check-export.mjs` single／zip／sanitize ok、build、eslint、Playwright 11 passed。畫面用暫時的 Playwright 腳本（假 API）在 1280／375 看過選單與設定對話框；真後端與瀏覽器清單待使用者驗收。部署要跑 migration（`b8c9d0e1f2a3`）。檢查時發現 BUGS B21（不在本批）。
+
 **X2-2 檢查指令**：`frontend/dev/check-export.mjs`（X2-2 一起建立），用固定的假資料（主線 4 則、兩條分支錨在同一則助理訊息、一條分支的分支、一條無標題分支、標題 `a/b?`、`now` 固定為 2026-11-29T03:49:00Z、`timeZone: 'Asia/Taipei'`）呼叫 `buildExport`，assert：檔名 `20261129-1149_a_b_.md`；frontmatter 四個鍵；`↳ 分支` 兩行在錨點訊息之後；分支順序依 `anchor_start`；分支的分支在父分支後；無標題分支名為「分支 N」；zip 模式 `files` 路徑為 `<檔名>/<檔名>.md` 與 `<檔名>/分支/*.md`、同名分支加 ` (2)`；wiki／markdown 兩種連結字串完全相符。執行：`cd frontend && node dev/check-export.mjs` → `single ok`、`zip ok`。
 
 **X2 瀏覽器清單**（桌面 1280 與手機 375 各一次）
