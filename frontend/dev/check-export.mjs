@@ -132,3 +132,10 @@ for (const linkStyle of ['wiki', 'markdown']) {
   has(get('分支/分支 4.md'), 'title: "分支 4"')
 }
 console.log('zip ok')
+
+{
+  const odd = [br('bOdd', 'a#b[c]', 'm2', 0, null, 'odd')]
+  const r = buildExport({ ...base, branches: odd, format: 'zip', linkStyle: 'wiki' })
+  assert.ok(r.files.some((f) => f.path.endsWith('/分支/a_b_c_.md')), 'wiki-breaking chars stripped')
+}
+console.log('sanitize ok')

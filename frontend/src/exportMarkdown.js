@@ -1,5 +1,5 @@
 /* eslint-disable no-control-regex -- filenames must not contain control characters */
-const UNSAFE = /[/\\:*?"<>|\u0000-\u001f\u007f]/g
+const UNSAFE = /[/\\:*?"<>|#^[\]\u0000-\u001f\u007f]/g
 
 function safeName(title) {
   const s = (title || '').replace(UNSAFE, '_').trim().slice(0, 80).trim()
