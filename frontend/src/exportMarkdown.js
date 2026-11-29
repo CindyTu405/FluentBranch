@@ -149,11 +149,35 @@ export function buildExport({ rootTitle, messages, branches, format, linkStyle, 
     ].join('\n')
 
   // inBranchFile: markdown links between files in 分支/ are siblings, not 分支/-prefixed.
-  const branchLink = (b, inBranchFile) => {
+  // text overrides the visible link text (inline anchors); default keeps the ↳ line form.
+  const branchLink = (b, inBranchFile, text) => {
     const { display, file } = info.get(b.id)
-    if (!zip) return wiki ? `[[#分支：${display}]]` : `[${display}](#${slug(`分支：${display}`)})`
-    if (wiki) return `[[分支/${file}|${file}]]`
-    return `[${file}](${encodePath(inBranchFile ? `${file}.md` : `分支/${file}.md`)})`
+    if (!zip) {
+      return wiki
+        ? `[[#分支：${display}${text != null ? `|${text}` : ''}]]`
+        : `[${text ?? display}](#${slug(`分支：${display}`)})`
+    }
+    if (wiki) return `[[分支/${file}|${text ?? file}]]`
+    return `[${text ?? file}](${encodePath(inBranchFile ? `${file}.md` : `分支/${file}.md`)})`
+  }
+
+  const inlineable = (b, content) => {
+    const { anchor_start: start, anchor_end: end } = b
+    if (!Number.isInteger(start) || !Number.isInteger(end)) return false
+    if (start < 0 || start >= end || end > content.length) return false
+    if (/[\n\r`*_~[\]|<>\\]/.test(content.slice(start, end))) return false
+    const fences = content.slice(0, start).split('\n').filter((l) => /^ *```/.test(l)).length
+    return fences % 2 === 0
+  }
+
+  const pickInline = (m) => {
+    const chosen = []
+    for (const b of anchored.get(m.id) || []) {
+      if (!inlineable(b, m.content)) continue
+      if (chosen.some((c) => b.anchor_start < c.anchor_end && c.anchor_start < b.anchor_end)) continue
+      chosen.push(b)
+    }
+    return chosen
   }
 
   const messageBlocks = (line, inBranchFile) => {
@@ -164,8 +188,16 @@ export function buildExport({ rootTitle, messages, branches, format, linkStyle, 
         m.role === 'user'
           ? `### 🧑 使用者 · ${when}`
           : `### 🤖 助理 · ${m.model_used ? `${m.model_used} · ` : ''}${when}`
-      out.push(`${head}\n${m.content}\n`)
+      const chosen = pickInline(m)
+      let content = m.content
+      // Right-to-left so earlier offsets stay valid.
+      for (const b of [...chosen].sort((x, y) => y.anchor_start - x.anchor_start)) {
+        const slice = content.slice(b.anchor_start, b.anchor_end)
+        content = content.slice(0, b.anchor_start) + branchLink(b, inBranchFile, slice) + content.slice(b.anchor_end)
+      }
+      out.push(`${head}\n${content}\n`)
       for (const b of anchored.get(m.id) || []) {
+        if (chosen.includes(b)) continue
         out.push(`↳ 分支：${branchLink(b, inBranchFile)}（錨點：「${b.anchor_text}」）\n`)
       }
     }

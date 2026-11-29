@@ -30,7 +30,7 @@ test('預設設定匯出單一 .md', async ({ page }) => {
   const text = await readFile(await download.path(), 'utf8');
   expect(text).toContain('甲對話的問題');
   expect(text).toContain('甲對話的回答');
-  expect(text).toContain('↳ 分支');
+  expect(text).toContain('[[#分支：重點片語|重點片語]]');
   expect(text).toContain('## 分支：');
   expectNoUnhandled(api);
 });

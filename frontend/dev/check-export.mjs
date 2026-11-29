@@ -25,13 +25,13 @@ const messages = [
   msg('b1', 'user', 'beta q', '23', { branch_id: 'bBeta' }),
 ]
 
-const br = (id, title, anchor, start, parent = null, text = 'x') => ({
+const br = (id, title, anchor, start, parent = null, text = 'x', end = null) => ({
   id,
   title,
   anchor_message_id: anchor,
   anchor_text: text,
   anchor_start: start,
-  anchor_end: start + 1,
+  anchor_end: end,
   root_message_id: 'm1',
   parent_branch_id: parent,
   created_at: '2026-11-29T03:30:00Z',
@@ -54,6 +54,7 @@ const base = {
   now: new Date('2026-11-29T03:49:00Z'),
   timeZone: 'Asia/Taipei',
 }
+const encodePathFor = (p) => encodeURI(p)
 const has = (s, sub) => assert.ok(s.includes(sub), `missing: ${sub}\n---\n${s}`)
 const before = (s, a, b) => {
   const i = s.indexOf(a)
@@ -139,3 +140,80 @@ console.log('zip ok')
   assert.ok(r.files.some((f) => f.path.endsWith('/分支/a_b_c_.md')), 'wiki-breaking chars stripped')
 }
 console.log('sanitize ok')
+
+{
+  const content = 'A 重點片語 B 另一段'
+  const i1 = content.indexOf('重點片語')
+  const i2 = content.indexOf('另一段')
+  const m = [
+    msg('m1', 'user', 'q', '10'),
+    msg('m2', 'assistant', content, '11'),
+    msg('c1', 'assistant', content, '12', { branch_id: 'b1' }),
+  ]
+  const run = (branches, format, linkStyle, messages = m) =>
+    buildExport({ ...base, messages, branches, format, linkStyle })
+  const two = [
+    br('b1', 'One', 'm2', i1, null, '重點片語', i1 + 4),
+    br('b2', 'Two', 'm2', i2, null, '另一段', i2 + 3),
+  ]
+  const expect = {
+    'single wiki': 'A [[#分支：One|重點片語]] B [[#分支：Two|另一段]]',
+    'single markdown': 'A [重點片語](#分支one) B [另一段](#分支two)',
+    'zip wiki': 'A [[分支/One|重點片語]] B [[分支/Two|另一段]]',
+    'zip markdown': `A [重點片語](${encodePathFor('分支/One.md')}) B [另一段](${encodePathFor('分支/Two.md')})`,
+  }
+  for (const format of ['single', 'zip']) {
+    for (const linkStyle of ['wiki', 'markdown']) {
+      const r = run(two, format, linkStyle)
+      const s = r.files[0].content
+      has(s, `### 🤖 助理 · gemini-x · 2026-11-29 11:11\n${expect[`${format} ${linkStyle}`]}\n`)
+      assert.ok(!s.includes('↳'), 'no ↳ lines for inline branches')
+    }
+  }
+
+  const fallback = (branches, messages, format = 'single', linkStyle = 'wiki') =>
+    run(branches, format, linkStyle, messages)
+
+  {
+    const nl = 'x\ny z'
+    const mm = [msg('m1', 'user', 'q', '10'), msg('m2', 'assistant', nl, '11')]
+    const s = fallback([br('b1', 'One', 'm2', 0, null, 'x', 3)], mm).files[0].content
+    has(s, `\n${nl}\n`)
+    has(s, '↳ 分支：[[#分支：One]]（錨點：「x」）')
+  }
+  {
+    const code = 'pre\n```\ncode here\n```\npost'
+    const at = code.indexOf('code')
+    const mm = [msg('m1', 'user', 'q', '10'), msg('m2', 'assistant', code, '11')]
+    const s = fallback([br('b1', 'One', 'm2', at, null, 'code', at + 4)], mm).files[0].content
+    has(s, `\n${code}\n`)
+    has(s, '↳ 分支：[[#分支：One]]（錨點：「code」）')
+  }
+  {
+    const o = [
+      br('b1', 'One', 'm2', i1, null, '重點片語', i1 + 4),
+      br('b2', 'Two', 'm2', i1 + 2, null, '片語 B', i1 + 6),
+    ]
+    const s = fallback(o, m).files[0].content
+    has(s, 'A [[#分支：One|重點片語]] B 另一段\n')
+    assert.equal(s.split('↳').length - 1, 1)
+    has(s, '↳ 分支：[[#分支：Two]]（錨點：「片語 B」）')
+  }
+  {
+    const o = [...two, br('b3', 'Three', 'm2', null, null, 'zzz')]
+    const s = fallback(o, m).files[0].content
+    has(s, 'A [[#分支：One|重點片語]] B [[#分支：Two|另一段]]\n')
+    has(s, '↳ 分支：[[#分支：Three]]（錨點：「zzz」）')
+    assert.equal(s.split('↳').length - 1, 1)
+  }
+  {
+    const o = [
+      br('b1', 'One', 'm2', 0, null, 'x'),
+      br('b9', 'Nine', 'c1', i1, 'b1', '重點片語', i1 + 4),
+    ]
+    const r = fallback(o, m, 'zip', 'markdown')
+    const f = r.files.find((x) => x.path.endsWith('/分支/One.md')).content
+    has(f, 'A [重點片語](Nine.md) B 另一段\n')
+  }
+}
+console.log('inline ok')
