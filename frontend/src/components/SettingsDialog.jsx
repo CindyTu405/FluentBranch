@@ -67,7 +67,7 @@ export default function SettingsDialog({ user, onClose, onUserChanged }) {
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[60] flex items-center justify-center bg-black/40 px-2 md:px-0"
+      className="fixed inset-0 z-[60] flex items-center justify-center bg-black/40 px-4 md:px-0"
       onClick={onClose}
     >
       <div
