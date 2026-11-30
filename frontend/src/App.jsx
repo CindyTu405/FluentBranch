@@ -175,6 +175,8 @@ function App({ user, onRequestLogin, onUserChanged, onGoHome }) {
           messages={messages}
           branchPanelOpen={branchPanelOpen}
           setBranchPanelOpen={setBranchPanelOpen}
+          user={user}
+          isLoading={isLoading}
         />
 
         <MessageList

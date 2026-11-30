@@ -235,6 +235,18 @@
 
 ---
 
+## B21：載入對話時 history 回非 200 會整頁空白
+
+- **發生於**：`frontend/src/hooks/useMainChat.js` 的 `loadChat`（約 48 行）：`apiFetch('/chats/{root}/history')` 之後直接 `res.json()` 當成訊息陣列，沒有檢查 `res.ok`
+- **發現於**：X2 瀏覽器檢查（2026-11-29），假 API 沒有 mock history，點對話後回 404
+- **原因**：非 200 時回的是 `{"detail": ...}` 物件，`setMessages` 存進物件後渲染時 `messages.map is not a function`，React 整棵樹卸載
+- **重現**：讓 `/chats/{id}/history` 回 404（例如對話在別的分頁被刪除後，點側欄裡還沒更新的那一列）→ 畫面全白，只能重新整理
+- **影響**：正式站也會發生，只要 history 回 404／500
+- **修正方向（待使用者確認）**：`res.ok` 為 false 時不改 `messages`，顯示錯誤提示並重新載入側欄列表
+- **狀態**：未修，另開一步，不在 X2 範圍
+
+---
+
 ## 附錄：既有問題 E1–E12
 
 > 2026-11-23 從 `PLAN_20261012.md`（已封存於 `docs/archive/`）附錄搬來。「處理步驟」欄是 2026-10-12 當時的規劃，現況以 `PLAN_v2.md` 為準。

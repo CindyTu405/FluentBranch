@@ -1,16 +1,22 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Plus, ArrowUpDown, Check, X, Trash2, Edit2, MessageSquare, MoreVertical, UserRound } from 'lucide-react';
+import { Plus, ArrowUpDown, Check, X, Trash2, Edit2, MessageSquare, MoreVertical, UserRound, Download, Loader2, Settings, LogOut, Unlink } from 'lucide-react';
 import { TbBinaryTree2 } from 'react-icons/tb';
 import { FcGoogle } from 'react-icons/fc';
 import { FaGithub } from 'react-icons/fa';
 import { apiFetch } from '../api';
 import { formatDateTime, groupByTimeRange } from '../dateUtils';
-// 帳號區下方的 OpenRouter 列（僅已登入、非訪客）
+import { useChatExport } from '../hooks/useChatExport';
 import OpenRouterLinkRow from './OpenRouterLinkRow';
+import OpenRouterDisconnectDialog from './OpenRouterDisconnectDialog';
+import SettingsDialog from './SettingsDialog';
 
 // 一列對話：左側載入按鈕 + 右側單一三點選單（分支圖／改名／刪除）
 // 操作項目是真正的 <button>（不巢狀在 <button> 內），可用 Tab 聚焦、Enter／空白鍵觸發。
+const menuItemClass =
+  'w-full flex items-center gap-2 px-2.5 py-1.5 text-xs text-left text-gray-700 hover:bg-gray-100 focus:outline-none focus-visible:bg-gray-100 cursor-pointer whitespace-nowrap';
+
 function ChatRow({
+  user,
   activeChatId,
   chat,
   sortBy,
@@ -26,6 +32,7 @@ function ChatRow({
     : chat.created_at;
 
   const [menuOpen, setMenuOpen] = useState(false);
+  const { exporting, exportError, exportChat } = useChatExport(user);
   const menuRef = useRef(null);
 
   // 手機長按開選單：計時器、觸控起點、長按後略過下一次 click 的旗標、
@@ -58,6 +65,12 @@ function ChatRow({
     clearTimeout(longPressTimerRef.current);
     clearTimeout(touchClearTimerRef.current);
   }, []);
+
+  const onExport = () => {
+    if (exporting) return;
+    setMenuOpen(false);
+    exportChat({ chatId: chat.id, rootTitle: chat.title || chat.content });
+  };
 
   const runAction = (e, fn) => {
     setMenuOpen(false);
@@ -122,9 +135,6 @@ function ChatRow({
     // 只擋觸控引發的選單（手機長按）；桌面右鍵沒有觸控，維持瀏覽器選單
     if (touchActiveRef.current) e.preventDefault();
   };
-
-  const menuItemClass =
-    'w-full flex items-center gap-2 px-2.5 py-1.5 text-xs text-left text-gray-700 hover:bg-gray-100 focus:outline-none focus-visible:bg-gray-100 cursor-pointer whitespace-nowrap';
 
   // 底色 hover 放在外層 group：滑到 ⋯ 按鈕時（⋯ 不在按鈕內）底色仍保持
   // 目前開啟中的對話（isActive）保持同樣底色，點進去後不會因滑鼠離開而消失
@@ -212,6 +222,16 @@ function ChatRow({
             <button
               type="button"
               role="menuitem"
+              onClick={onExport}
+              disabled={exporting}
+              className={menuItemClass}
+            >
+              <Download className="w-3.5 h-3.5" />
+              匯出 Markdown
+            </button>
+            <button
+              type="button"
+              role="menuitem"
               onClick={(e) => runAction(e, (ev) => onStartRenaming(ev, chat))}
               className={menuItemClass}
             >
@@ -230,6 +250,15 @@ function ChatRow({
           </div>
         )}
       </div>
+      {exporting && (
+        <div role="status" className="flex items-center gap-1.5 px-3 pb-2 text-xs text-gray-500">
+          <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+          匯出中…
+        </div>
+      )}
+      {exportError && (
+        <p role="alert" className="px-3 pb-2 text-xs text-red-500">{exportError}</p>
+      )}
     </div>
   );
 }
@@ -371,6 +400,27 @@ function Sidebar({
   const accountLabel =
     user?.email || (user?.provider === 'github' ? 'GitHub 帳號' : 'Google 帳號');
   const [loggingOut, setLoggingOut] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [disconnectOpen, setDisconnectOpen] = useState(false);
+  const [accountMenuOpen, setAccountMenuOpen] = useState(false);
+  const accountMenuRef = useRef(null);
+
+  // 點擊外部或按 Escape 關閉帳號選單
+  useEffect(() => {
+    if (!accountMenuOpen) return undefined;
+    const onPointerDown = (e) => {
+      if (accountMenuRef.current && !accountMenuRef.current.contains(e.target)) setAccountMenuOpen(false);
+    };
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') setAccountMenuOpen(false);
+    };
+    document.addEventListener('pointerdown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [accountMenuOpen]);
   const onLogout = async () => {
     if (loggingOut) return;
     setLoggingOut(true);
@@ -460,6 +510,7 @@ function Sidebar({
                   ) : (
                     <ChatRow
                       key={chat.id}
+                      user={user}
                       activeChatId={activeChatId}
                       chat={chat}
                       sortBy={sortBy}
@@ -487,6 +538,15 @@ function Sidebar({
               <span className="flex-1 min-w-0 text-sm text-gray-700">試用中</span>
               <button
                 type="button"
+                onClick={() => setSettingsOpen(true)}
+                aria-label="設定"
+                title="設定"
+                className="flex-shrink-0 p-2 text-gray-500 hover:text-[#7DB9DE] hover:bg-white/80 rounded-lg cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7DB9DE]"
+              >
+                <Settings className="w-4 h-4" aria-hidden="true" />
+              </button>
+              <button
+                type="button"
                 onClick={onRequestLogin}
                 className="flex-shrink-0 min-h-[36px] px-4 text-sm font-semibold text-white bg-[#51A8DD] hover:bg-[#3d97cf] rounded-lg cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7DB9DE]"
               >
@@ -509,21 +569,73 @@ function Sidebar({
           >
             {accountLabel}
           </span>
-          <button
-            type="button"
-            onClick={onLogout}
-            disabled={loggingOut}
-            className="flex-shrink-0 px-3 py-2 text-xs font-medium text-gray-600 hover:text-gray-900 hover:bg-white/80 rounded-lg cursor-pointer disabled:opacity-50 disabled:cursor-default focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7DB9DE]"
-          >
-            登出
-          </button>
+          <div ref={accountMenuRef} className="relative flex-shrink-0">
+            <button
+              type="button"
+              onClick={() => setAccountMenuOpen((v) => !v)}
+              aria-label="帳號選單"
+              title="設定與登出"
+              aria-haspopup="menu"
+              aria-expanded={accountMenuOpen}
+              className="flex-shrink-0 p-2 text-gray-500 hover:text-[#7DB9DE] hover:bg-white/80 rounded-lg cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#7DB9DE]"
+            >
+              <Settings className="w-4 h-4" aria-hidden="true" />
+            </button>
+            {accountMenuOpen && (
+              <div
+                role="menu"
+                className="absolute bottom-full mb-1 right-0 z-50 min-w-[8rem] bg-white border border-gray-200 rounded-lg shadow-md py-1"
+              >
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => { setAccountMenuOpen(false); setSettingsOpen(true); }}
+                  className={menuItemClass}
+                >
+                  <Settings className="w-3.5 h-3.5" aria-hidden="true" />
+                  設定
+                </button>
+                {user?.openrouter_connected === true && (
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => { setAccountMenuOpen(false); setDisconnectOpen(true); }}
+                    className={menuItemClass}
+                  >
+                    <Unlink className="w-3.5 h-3.5" aria-hidden="true" />
+                    中斷 OpenRouter 連結
+                  </button>
+                )}
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={onLogout}
+                  disabled={loggingOut}
+                  className={`${menuItemClass} disabled:opacity-50 disabled:cursor-default`}
+                >
+                  <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
+                  登出
+                </button>
+              </div>
+            )}
+          </div>
         </div>
-        {/* OpenRouter 列放在帳號列下方；收合時 aside 為 w-0 + overflow-hidden，與帳號列一樣被裁掉 */}
-        <OpenRouterLinkRow
-          connected={user?.openrouter_connected === true}
-          onUserChanged={onUserChanged}
-        />
+        {/* 連結入口放在帳號列下方；收合時 aside 為 w-0 + overflow-hidden，與帳號列一樣被裁掉 */}
+        {user?.openrouter_connected !== true && <OpenRouterLinkRow />}
         </>
+        )}
+        {disconnectOpen && (
+          <OpenRouterDisconnectDialog
+            onClose={() => setDisconnectOpen(false)}
+            onUserChanged={onUserChanged}
+          />
+        )}
+        {settingsOpen && (
+          <SettingsDialog
+            user={user}
+            onClose={() => setSettingsOpen(false)}
+            onUserChanged={onUserChanged}
+          />
         )}
         {/* 訪客才有「回首頁」，放在「隱私權說明」左邊；登入的使用者只有隱私權說明 */}
         <div className="flex items-center gap-3 pl-7">

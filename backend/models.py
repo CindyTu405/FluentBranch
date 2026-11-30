@@ -1,6 +1,7 @@
 from typing import Optional, List
 from sqlmodel import SQLModel, Field
-from sqlalchemy import Text, UniqueConstraint
+from sqlalchemy import Column, Text, UniqueConstraint
+from sqlalchemy.dialects.postgresql import JSONB
 from datetime import date, datetime, timezone
 from pydantic import BaseModel, field_serializer
 import uuid
@@ -171,6 +172,8 @@ class User(SQLModel, table=True):
     email: Optional[str] = None
     # 最後一次送訊息的時間（naive UTC）；訪客保留期限從這裡算，None 時用 created_at
     last_active_at: Optional[datetime] = None
+    # 使用者偏好；None 代表從未設定（none_as_null：存成 SQL NULL 而非 JSON null，合併訪客設定時靠 IS NULL 判斷），讀取時由 auth_routes 補預設值
+    settings: Optional[dict] = Field(default=None, sa_column=Column(JSONB(none_as_null=True), nullable=True))
     created_at: datetime = Field(
         default_factory=lambda: datetime.now(timezone.utc).replace(tzinfo=None)
     )

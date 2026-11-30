@@ -189,3 +189,31 @@ export async function mockApi(page, handlers = {}) {
 export function expectNoUnhandled(api) {
   expect(api.unhandled, '有 API 請求沒有對應的假處理器（unhandled）').toEqual([]);
 }
+
+// ---------- 匯出 Markdown 用的假資料與處理器 ----------
+
+// GET /chats/<root>/tree：主線兩則 + 錨定在 AI 回覆上的一條分支（一問一答）
+export const EXPORT_TREE = [
+  ...CHAT_A_HISTORY.map((m) => ({ ...m, branch_id: null })),
+  { id: 'br-u1', role: 'user', content: '分支裡的問題', title: null, parent_id: 'a-ai1', model_used: null, created_at: '2026-11-01T00:00:03Z', branch_id: 'br-1' },
+  { id: 'br-ai1', role: 'assistant', content: '分支裡的回答', parent_id: 'br-u1', model_used: 'gemini-2.5-flash-lite', created_at: '2026-11-01T00:00:04Z', branch_id: 'br-1' },
+];
+
+// 含 settings 的 /auth/me、可讀寫的 PATCH /auth/settings（failPatch 為 true 時回 500），以及 tree / branches
+export function exportHandlers({ settings = {}, failPatch = false } = {}) {
+  const state = { export_format: 'single', export_link_style: 'wiki', ...settings };
+  return {
+    state,
+    handlers: {
+      'GET /auth/me': () => ({ status: 200, json: guestUser({ settings: { ...state } }) }),
+      'PATCH /auth/settings': (request, ctx) => {
+        if (failPatch) return { status: 500, json: { detail: 'e2e: forced failure' } };
+        Object.assign(state, ctx.body);
+        return { status: 200, json: { ...state } };
+      },
+      'GET /chats/roots': { status: 200, json: rootsOf(CHAT_A_HISTORY) },
+      'GET /chats/a-u1/tree': { status: 200, json: EXPORT_TREE },
+      'GET /chats/a-u1/branches': { status: 200, json: [branchOf()] },
+    },
+  };
+}

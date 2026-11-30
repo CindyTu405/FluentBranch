@@ -4,7 +4,8 @@
     GET /auth/{provider}/login      -> 轉去 provider 的授權頁 (authlib 會把 state 存進 session)
     GET /auth/{provider}/callback   -> 換 token、取 userinfo、upsert User、發 session cookie
     POST /auth/guest                -> 建立訪客身分（伺服器建 User＋session cookie；每 IP 每日上限）
-    GET /auth/me                    -> 目前登入者 (email / provider / is_guest / openrouter_connected / guest_claim)
+    GET /auth/me                    -> 目前登入者 (email / provider / is_guest / openrouter_connected / guest_claim / settings)
+    PATCH /auth/settings            -> 更新目前登入者的偏好（匯出格式、連結樣式）
     POST /auth/guest-claim          -> 把 guest_session 指向的訪客對話合併（merge）或刪除（discard）到目前登入帳號
     POST /auth/logout               -> 刪掉 DB 裡的 AuthSession、清 cookie
 
@@ -22,7 +23,7 @@ from typing import Literal, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import JSONResponse, RedirectResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 from sqlmodel import Session, select
 
 import guest
@@ -45,6 +46,15 @@ SESSION_COOKIE_NAME = "session"
 # 登入時仍有待處理的訪客對話：訪客原始 token 放這個 cookie，TTL 1 天
 GUEST_SESSION_COOKIE_NAME = "guest_session"
 GUEST_CLAIM_TTL = timedelta(days=1)
+
+
+DEFAULT_SETTINGS = {"export_format": "single", "export_link_style": "wiki"}
+
+
+def settings_with_defaults(user: User) -> dict:
+    """預設值疊上已存的值；已存資料中不認得的鍵一律忽略。"""
+    stored = user.settings or {}
+    return {k: stored.get(k, default) for k, default in DEFAULT_SETTINGS.items()}
 
 
 def utcnow_naive() -> datetime:
@@ -378,9 +388,33 @@ def me(
             "is_guest": user.is_guest,
             "openrouter_connected": openrouter_connected,
             "guest_claim": guest_claim,
+            "settings": settings_with_defaults(user),
         },
         headers={"Cache-Control": "no-store"},
     )
+
+
+class SettingsPatch(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    export_format: Literal["single", "zip"] | None = None
+    export_link_style: Literal["wiki", "markdown"] | None = None
+
+
+@router.patch("/settings")
+@limiter.limit("30/minute")
+def patch_settings(
+    payload: SettingsPatch,
+    request: Request,
+    session: Session = Depends(get_session),
+    user: User = Depends(get_current_user),
+):
+    """更新目前登入者（含訪客）的偏好。身分只來自 session cookie，body 不接受任何 id。"""
+    # 必須重新指派：JSONB 欄位的就地修改不會被 SQLAlchemy 偵測到
+    user.settings = {**(user.settings or {}), **payload.model_dump(exclude_none=True)}
+    session.add(user)
+    session.commit()
+    session.refresh(user)
+    return JSONResponse(settings_with_defaults(user), headers={"Cache-Control": "no-store"})
 
 
 class GuestClaimRequest(BaseModel):
