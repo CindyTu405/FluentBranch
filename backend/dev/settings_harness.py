@@ -33,7 +33,9 @@ engine.echo = False
 main.limiter.enabled = False
 main.get_free_models = lambda session, force_refresh=False: []
 
-PORT = 8771
+from harness_util import free_port  # noqa: E402
+
+PORT = free_port()
 BASE = f"http://127.0.0.1:{PORT}"
 DEFAULTS = {"export_format": "single", "export_link_style": "wiki"}
 

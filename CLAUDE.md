@@ -12,6 +12,7 @@ Reply in the language the user writes in.
 - ALL code is written by the `implementer` subagent. The main agent does NOT write code itself, even for hard technical points. The main agent diagnoses, spikes, and writes precise specs; the subagent implements. (The user corrected this once when F7 was hand-written.)
 - Exception: the main agent may edit directly only when ALL hold: one file, <= 5 lines, no logic change (typo, copy text, a class value, a config value). Anything with a new concept or needing a teaching guide goes to `implementer`. Commit format and verification rules still apply.
 - Subagent reports must be terse: one-line summary + commit hash.
+- Every acceptance command in a subagent task carries a timeout (`timeout 900 ./dev/run_harnesses.sh`; the runner itself caps each harness via `HARNESS_TIMEOUT`). If a subagent has not reported after 10 minutes, check for hung processes (`pgrep -af 'dev/[a-z_]+_harness\.py'`, `ss -ltnp`) instead of waiting.
 - Commit-message format: write the exact message in the task text and say "EXACTLY", then `git log --oneline -3` to confirm before pushing.
 - Parallel work: give each parallel subagent `isolation: "worktree"` so it commits on its own branch. A worktree starts from HEAD (commit first) and lacks the gitignored `frontend/node_modules`, `backend/.venv` and `.env` files: tell the subagent to symlink them from the main checkout before building. Merge the branches into main one at a time, then re-run the acceptance commands on main. A single subagent works in the main checkout.
 

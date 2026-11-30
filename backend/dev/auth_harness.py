@@ -55,7 +55,9 @@ async def fake_llm_stream(message, history, model):
 main.gemini_chat_stream = fake_llm_stream
 main.openrouter_chat_stream = fake_llm_stream
 
-PORT = 8767
+from harness_util import free_port  # noqa: E402
+
+PORT = free_port()
 BASE = f"http://127.0.0.1:{PORT}"
 
 UNIQ = uuid.uuid4().hex[:12]

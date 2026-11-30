@@ -27,7 +27,9 @@ from models import AuthSession, DailyUsage, Message, User  # noqa: E402
 
 engine.echo = False
 
-PORT = 8769
+from harness_util import free_port  # noqa: E402
+
+PORT = free_port()
 BASE = f"http://127.0.0.1:{PORT}"
 MODEL = "gemini-2.5-flash-lite"
 SLOW_SECONDS = 6.0          # 假串流總長約 6 秒

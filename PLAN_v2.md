@@ -1316,3 +1316,14 @@ OpenRouter 授權流程已對照官方文件 `https://openrouter.ai/docs/use-cas
 8. 用 Obsidian 打開 zip 解出的資料夾（wiki 格式）→ 主檔內文的分支連結與 `↳` 連結可以點、分支檔的「← 回到」可以點。
 9. 訪客：可以打開設定、匯出；登入並合併對話後，帳號原本沒設過 → 沿用訪客的設定。
 10. 手機：設定對話框不超出畫面，關閉按鈕點得到；長按對話開 ⋯ 匯出可下載；頂部匯出圖示可下載。
+
+## T1 harness 逾時與 port（2026-11-30 確認，分支 `chore/harness-timeouts`）
+
+起因：X2-1 時一支 harness 卡住不結束，佔著固定 port 8769，`run_harnesses.sh` 沒有逾時，子代理等了約 29 分鐘。另有兩支 harness 共用 8766。
+
+| 編號 | 內容 | 檔案 | 驗收 |
+|---|---|---|---|
+| T1-1 | `run_harnesses.sh`：開跑前若有殘留的 `dev/*_harness.py` 程式，印出 PID 並以結束碼 2 停止；每支用 `timeout --kill-after=10 ${HARNESS_TIMEOUT:-300}` 執行，逾時印 `TIMEOUT <name>` 與 log 尾端並記為失敗；所有 harness 改用共用的 `free_port()`，不再寫死 port | `backend/dev/run_harnesses.sh`、`backend/dev/harness_util.py`（新）、`backend/dev/*_harness.py` | `grep -nE "^PORT = [0-9]" backend/dev/*_harness.py` 無輸出；`cd backend && POSTGRES_DB=g2_tmp ./dev/run_harnesses.sh` → `10 passed, 0 failed`；`cd backend && POSTGRES_DB=g2_tmp HARNESS_TIMEOUT=1 ./dev/run_harnesses.sh` → 每支印 `TIMEOUT`、結束碼 1、整批在 2 分鐘內結束；背景跑一支 `sleep 60 &` 偽裝成 `dev/x_harness.py` 時開跑 → 印出 PID、結束碼 2 |
+| T1-2 | CLAUDE.md 加委派規則：給子代理的驗收指令一律帶 timeout；子代理超過 10 分鐘未回報時主代理主動查 | `CLAUDE.md` | `grep -n "timeout" CLAUDE.md` 有該規則 |
+
+**狀態（2026-11-30）**：T1-1 `08f8c11`、T1-2 `c2a2997`。全套 harness 10 passed（1:47）；`HARNESS_TIMEOUT=1` 時 10 支都印 TIMEOUT、11 秒結束；殘留程式檢查印出 PID、結束碼 2。
