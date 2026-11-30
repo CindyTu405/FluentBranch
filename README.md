@@ -34,6 +34,13 @@ https://github.com/user-attachments/assets/78270ed4-3bd7-4a4c-9262-499483097318
 - 每人每日訊息額度、全站每日上限、每分鐘限流
 - 所有對話與分支都做擁有者檢查，使用者之間互相隔離
 
+**匯出 Markdown**
+- 從側欄 ⋯ 選單或對話頂部的按鈕，把整個對話連同所有分支匯出成 Markdown
+- 兩種模式：單一 `.md` 檔，或 zip 資料夾（主線一個檔、每條分支各一個檔）
+- 兩種連結格式：Obsidian `[[wiki 連結]]` 或標準 Markdown 連結；在原文開出的分支會變成文字上的連結
+- 檔頭含 YAML frontmatter，每則訊息標註角色、模型與時間
+- 預設模式與連結格式存在帳號設定裡；檔案在瀏覽器本地產生，不經過伺服器
+
 **介面**
 - 桌面與手機版面（手機側邊欄為抽屜、長按操作）
 - 未登入時的首頁有可互動的分支示範
@@ -42,7 +49,7 @@ https://github.com/user-attachments/assets/78270ed4-3bd7-4a4c-9262-499483097318
 
 | 層 | 使用 |
 |---|---|
-| 前端 | React 19、Vite 7、Tailwind CSS v4、react-markdown、React Flow、lucide-react |
+| 前端 | React 19、Vite 7、Tailwind CSS v4、react-markdown、React Flow、fflate、lucide-react |
 | 後端 | Python 3.11+、FastAPI、SQLModel／SQLAlchemy、Alembic、Authlib、slowapi、uv |
 | 資料庫 | PostgreSQL 16（pgvector 映像檔） |
 | 基礎設施 | Docker Compose、nginx、AWS EC2、GitHub Actions |

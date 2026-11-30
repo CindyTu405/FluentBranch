@@ -34,6 +34,13 @@ https://github.com/user-attachments/assets/78270ed4-3bd7-4a4c-9262-499483097318
 - Per-user daily message quota, a site-wide daily cap, and per-minute rate limiting
 - Ownership checks on every chat and branch; users are isolated from each other
 
+**Markdown export**
+- Export a whole conversation, with all its branches, from the sidebar ⋯ menu or the button in the chat header
+- Two modes: a single `.md` file, or a zip folder (one file for the main thread, one per branch)
+- Two link styles: Obsidian `[[wiki links]]` or standard Markdown links; branches opened from a passage become links on that text
+- YAML frontmatter at the top; each message is labeled with role, model and time
+- The default mode and link style are saved in account settings; files are built in the browser and never pass through the server
+
 **Interface**
 - Desktop and mobile layouts (drawer sidebar and long-press actions on mobile)
 - Interactive branching demo on the signed-out landing page
@@ -42,7 +49,7 @@ https://github.com/user-attachments/assets/78270ed4-3bd7-4a4c-9262-499483097318
 
 | Layer | Tools |
 |---|---|
-| Frontend | React 19, Vite 7, Tailwind CSS v4, react-markdown, React Flow, lucide-react |
+| Frontend | React 19, Vite 7, Tailwind CSS v4, react-markdown, React Flow, fflate, lucide-react |
 | Backend | Python 3.11+, FastAPI, SQLModel / SQLAlchemy, Alembic, Authlib, slowapi, uv |
 | Database | PostgreSQL 16 (pgvector image) |
 | Infrastructure | Docker Compose, nginx, AWS EC2, GitHub Actions |
