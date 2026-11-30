@@ -200,7 +200,7 @@ export function buildExport({ rootTitle, messages, branches, format, linkStyle, 
       out.push(`${head}\n${content}\n`)
       for (const b of anchored.get(m.id) || []) {
         if (chosen.includes(b)) continue
-        out.push(`↳ 分支：${branchLink(b, inBranchFile)}（錨點：「${b.anchor_text}」）\n`)
+        out.push(`↳ 分支：${branchLink(b, inBranchFile)}\n`)
       }
     }
     return out

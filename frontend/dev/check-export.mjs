@@ -82,12 +82,12 @@ for (const linkStyle of ['wiki', 'markdown']) {
   const beta = l('Beta', '分支beta')
   const none = l('分支 4', '分支分支-4')
   const child = l('Child', '分支child')
-  has(s, `↳ 分支：${alpha}（錨點：「aaa」）\n\n↳ 分支：${beta}（錨點：「bbb」）\n`)
+  has(s, `↳ 分支：${alpha}\n\n↳ 分支：${beta}\n`)
   before(s, 'hi there', `↳ 分支：${alpha}`)
   before(s, `↳ 分支：${beta}`, '### 🧑 使用者 · 2026-11-29 11:12')
-  has(s, `↳ 分支：${none}（錨點：「nnn」）`)
-  has(s, `↳ 分支：${l('Alpha', '分支alpha')}（錨點：「dup」）`)
-  has(s, `↳ 分支：${child}（錨點：「ccc」）`)
+  has(s, `↳ 分支：${none}`)
+  has(s, `↳ 分支：${l('Alpha', '分支alpha')}`)
+  has(s, `↳ 分支：${child}`)
   before(s, '## 分支：Alpha\n> 從：主線 · 錨點：「aaa」', '## 分支：Child\n> 從：分支：Alpha · 錨點：「ccc」')
   before(s, '## 分支：Child', '## 分支：Beta')
   before(s, '## 分支：Beta', '## 分支：分支 4')
@@ -117,14 +117,14 @@ for (const linkStyle of ['wiki', 'markdown']) {
   has(main, 'timezone: Asia/Taipei')
   const w = linkStyle === 'wiki'
   const mainLink = (n, enc = n) => (w ? `[[分支/${n}|${n}]]` : `[${n}](%E5%88%86%E6%94%AF/${enc}.md)`)
-  has(main, `↳ 分支：${mainLink('Alpha')}（錨點：「aaa」）\n\n↳ 分支：${mainLink('Beta')}（錨點：「bbb」）`)
-  has(main, `↳ 分支：${mainLink('分支 4', '%E5%88%86%E6%94%AF%204')}（錨點：「nnn」）`)
-  has(main, `↳ 分支：${mainLink('Alpha (2)', 'Alpha%20%282%29')}（錨點：「dup」）`)
+  has(main, `↳ 分支：${mainLink('Alpha')}\n\n↳ 分支：${mainLink('Beta')}`)
+  has(main, `↳ 分支：${mainLink('分支 4', '%E5%88%86%E6%94%AF%204')}`)
+  has(main, `↳ 分支：${mainLink('Alpha (2)', 'Alpha%20%282%29')}`)
 
   const alpha = get('分支/Alpha.md')
   has(alpha, 'parent: "a/b?"')
   has(alpha, w ? `\n← 回到 [[${b}]]\n\n# Alpha\n> 從：主線 · 錨點：「aaa」\n` : `\n← 回到 [a/b?](../${b}.md)\n\n# Alpha\n> 從：主線 · 錨點：「aaa」\n`)
-  has(alpha, w ? '↳ 分支：[[分支/Child|Child]]（錨點：「ccc」）' : '↳ 分支：[Child](Child.md)（錨點：「ccc」）')
+  has(alpha, w ? '↳ 分支：[[分支/Child|Child]]' : '↳ 分支：[Child](Child.md)')
   const child = get('分支/Child.md')
   has(child, 'parent: "Alpha"')
   has(child, w ? '← 回到 [[分支/Alpha|Alpha]]' : '← 回到 [Alpha](Alpha.md)')
@@ -179,7 +179,7 @@ console.log('sanitize ok')
     const mm = [msg('m1', 'user', 'q', '10'), msg('m2', 'assistant', nl, '11')]
     const s = fallback([br('b1', 'One', 'm2', 0, null, 'x', 3)], mm).files[0].content
     has(s, `\n${nl}\n`)
-    has(s, '↳ 分支：[[#分支：One]]（錨點：「x」）')
+    has(s, '↳ 分支：[[#分支：One]]')
   }
   {
     const code = 'pre\n```\ncode here\n```\npost'
@@ -187,7 +187,7 @@ console.log('sanitize ok')
     const mm = [msg('m1', 'user', 'q', '10'), msg('m2', 'assistant', code, '11')]
     const s = fallback([br('b1', 'One', 'm2', at, null, 'code', at + 4)], mm).files[0].content
     has(s, `\n${code}\n`)
-    has(s, '↳ 分支：[[#分支：One]]（錨點：「code」）')
+    has(s, '↳ 分支：[[#分支：One]]')
   }
   {
     const ic = 'use `foo bar` here'
@@ -195,7 +195,7 @@ console.log('sanitize ok')
     const mm = [msg('m1', 'user', 'q', '10'), msg('m2', 'assistant', ic, '11')]
     const s = fallback([br('b1', 'One', 'm2', at, null, 'foo', at + 3)], mm).files[0].content
     has(s, `\n${ic}\n`)
-    has(s, '↳ 分支：[[#分支：One]]（錨點：「foo」）')
+    has(s, '↳ 分支：[[#分支：One]]')
   }
   {
     const o = [
@@ -205,13 +205,13 @@ console.log('sanitize ok')
     const s = fallback(o, m).files[0].content
     has(s, 'A [[#分支：One|重點片語]] B 另一段\n')
     assert.equal(s.split('↳').length - 1, 1)
-    has(s, '↳ 分支：[[#分支：Two]]（錨點：「片語 B」）')
+    has(s, '↳ 分支：[[#分支：Two]]')
   }
   {
     const o = [...two, br('b3', 'Three', 'm2', null, null, 'zzz')]
     const s = fallback(o, m).files[0].content
     has(s, 'A [[#分支：One|重點片語]] B [[#分支：Two|另一段]]\n')
-    has(s, '↳ 分支：[[#分支：Three]]（錨點：「zzz」）')
+    has(s, '↳ 分支：[[#分支：Three]]')
     assert.equal(s.split('↳').length - 1, 1)
   }
   {
