@@ -53,7 +53,9 @@ guest.run_purge_once = _counting_run_purge_once
 # 關掉 SQL echo，只看測試結果。
 engine.echo = False
 
-PORT = 8770
+from harness_util import free_port  # noqa: E402
+
+PORT = free_port()
 BASE = f"http://127.0.0.1:{PORT}"
 MODEL = "gemini-2.5-flash-lite"
 

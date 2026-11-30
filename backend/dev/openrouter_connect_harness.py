@@ -1012,11 +1012,7 @@ CASES = [
 
 
 
-def free_port() -> int:
-    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
-        s.bind(("127.0.0.1", 0))
-        return s.getsockname()[1]
-
+from harness_util import free_port  # noqa: E402
 
 PORT = free_port()
 BASE = f"http://127.0.0.1:{PORT}"
