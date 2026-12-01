@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>首頁示範強制播放教學 — CT-Chat-Router</title>
+<style>
+  :root {
+    --bg: #f6f7f9;
+    --card: #ffffff;
+    --ink: #1a2233;
+    --muted: #5a6474;
+    --accent: #2563eb;
+    --accent-soft: #e8f0fe;
+    --code-bg: #1e293b;
+    --code-ink: #e2e8f0;
+    --tip: #0f766e;
+    --tip-bg: #ecfdf5;
+    --warn: #b45309;
+    --warn-bg: #fffbeb;
+    --border: #e5e9f0;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", "Microsoft JhengHei", Roboto, Helvetica, Arial, sans-serif;
+    line-height: 1.75; font-size: 16px;
+  }
+  .wrap { max-width: 860px; margin: 0 auto; padding: 24px 20px 80px; }
+  header.hero {
+    background: linear-gradient(135deg, #1e3a8a, #2563eb); color: #fff;
+    border-radius: 16px; padding: 36px 32px; margin-bottom: 28px;
+  }
+  header.hero h1 { margin: 0 0 8px; font-size: 30px; letter-spacing: .5px; }
+  header.hero p { margin: 0; opacity: .9; font-size: 17px; }
+  .badge {
+    display: inline-block; background: rgba(255,255,255,.18); border: 1px solid rgba(255,255,255,.35);
+    padding: 2px 12px; border-radius: 999px; font-size: 13px; margin-bottom: 12px;
+  }
+  section.card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+    padding: 26px 28px; margin-bottom: 22px; box-shadow: 0 1px 3px rgba(16,24,40,.05);
+  }
+  h2 { font-size: 22px; margin: 0 0 14px; padding-bottom: 10px; border-bottom: 2px solid var(--accent-soft); }
+  h2 .num {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 28px; height: 28px; border-radius: 8px; background: var(--accent); color: #fff;
+    font-size: 15px; margin-right: 10px; vertical-align: 2px;
+  }
+  h3 { font-size: 17px; margin: 22px 0 8px; color: #0f172a; }
+  p { margin: 10px 0; }
+  code {
+    font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+    background: #eef2f7; padding: 2px 6px; border-radius: 5px; font-size: .9em; color: #0f172a;
+  }
+  pre {
+    background: var(--code-bg); color: var(--code-ink); padding: 16px 18px;
+    border-radius: 10px; overflow-x: auto; font-size: 13.5px; line-height: 1.6;
+  }
+  pre code { background: none; color: inherit; padding: 0; font-size: inherit; }
+  .cm { color: #8b98ab; }
+  .tip, .warn { border-radius: 10px; padding: 14px 18px; margin: 16px 0; font-size: 15px; }
+  .tip { background: var(--tip-bg); border-left: 4px solid var(--tip); }
+  .warn { background: var(--warn-bg); border-left: 4px solid var(--warn); }
+  .tip b { color: var(--tip); }
+  .warn b { color: var(--warn); }
+  table { border-collapse: collapse; width: 100%; margin: 14px 0; font-size: 14.5px; }
+  th, td { border: 1px solid var(--border); padding: 9px 12px; text-align: left; vertical-align: top; }
+  th { background: #f1f5f9; font-weight: 600; }
+  ul, ol { padding-left: 22px; }
+  li { margin: 6px 0; }
+  .flow { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 10px; margin: 16px 0; }
+  .flow .box {
+    background: var(--accent-soft); border: 1px solid #c7dbff; color: #1e3a8a;
+    border-radius: 10px; padding: 10px 16px; font-weight: 600; font-size: 14.5px; text-align: center;
+  }
+  .flow .arrow { font-size: 22px; color: var(--accent); font-weight: 700; }
+  .muted { color: var(--muted); font-size: 14px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="hero">
+    <span class="badge">CT-Chat-Router · 前端教學 · L1-13</span>
+    <h1>首頁示範：至少播完第一條分支</h1>
+    <p>用「捕獲階段攔截事件」做出不擋捲動的透明遮罩。</p>
+  </header>
+
+  <section class="card">
+    <h2><span class="num">1</span>問題</h2>
+    <p><code>useDemoAutoplay</code> 在 window 上監聽 <code>pointerdown</code>／<code>keydown</code>／<code>wheel</code>／<code>touchstart</code>，任何一個發生就永久停止。剛進首頁隨手點一下（例如讓視窗取得焦點），示範就沒了，只能按「換一篇」。</p>
+    <p><b>決定（使用者，2026-12-01）：</b>第一條分支（游標選取 → 建立分支 → 回答播完）一定播完；播放期間示範區用透明遮罩擋住點擊與選取。播完後維持原本規則（任何互動就停）。手機的第一輪是「選取並顯示建立分支按鈕」。</p>
+  </section>
+
+  <section class="card">
+    <h2><span class="num">2</span>為什麼不是真的蓋一個 div</h2>
+    <p>最直覺的遮罩是 <code>&lt;div className="absolute inset-0"&gt;</code> 蓋在主對話上，但：</p>
+    <ul>
+      <li><b>滾輪會被吃掉</b>：wheel 事件打在遮罩上，捲動往遮罩的祖先傳，不會捲到底下的主對話。</li>
+      <li><b>範圍難蓋</b>：主對話、分支面板、浮動的「建立分支」按鈕分散在不同層，要擋的地方不是一個矩形；但「換一篇」「開始使用」又在同一區裡，必須能按。</li>
+      <li><b>手機觸控捲動</b>：遮罩會攔下 touch，主對話滑不動。</li>
+    </ul>
+    <p>所以改用「看不見的遮罩」：在事件傳到元素之前就把它攔下。</p>
+  </section>
+
+  <section class="card">
+    <h2><span class="num">3</span>概念：捕獲階段、isTrusted、允許清單</h2>
+    <h3>① 事件的三個階段</h3>
+    <div class="flow">
+      <div class="box">捕獲<br>window → document → … → 目標</div>
+      <div class="arrow">→</div>
+      <div class="box">目標</div>
+      <div class="arrow">→</div>
+      <div class="box">冒泡<br>目標 → … → window</div>
+    </div>
+    <p><code>window.addEventListener(type, fn, true)</code> 的第三個參數 <code>true</code> 代表在<b>捕獲階段</b>執行，也就是比頁面上任何元素（包括 React 的處理函式）都早。在這裡呼叫：</p>
+    <ul>
+      <li><code>e.stopPropagation()</code>：事件不再往下傳，片語、按鈕的 onClick 都收不到。</li>
+      <li><code>e.preventDefault()</code>：取消瀏覽器預設動作。對 <code>mousedown</code> 來說，就是不開始拖曳選取、<b>也不會把目前的選取收起來</b>（自動播放剛選好的片語不會被使用者一點就清掉）。</li>
+    </ul>
+    <h3>② <code>e.isTrusted</code>：分辨真人和程式</h3>
+    <p>使用者造成的事件 <code>isTrusted === true</code>；程式呼叫 <code>button.click()</code> 產生的是 <code>false</code>。自動播放自己按「建立分支」用的就是 <code>button.click()</code>，所以只攔 <code>isTrusted</code> 的事件，就不會擋到自己。</p>
+    <h3>③ 允許清單：<code>closest('[data-demo-allow]')</code></h3>
+    <p>「開始使用」「登入」「換一篇」「隱私權說明」加上 <code>data-demo-allow</code> 屬性。攔截前檢查 <code>e.target.closest('[data-demo-allow]')</code>，點在這些元素（或其內部圖示）上就放行。</p>
+    <h3>④ 哪些事件要攔</h3>
+    <table>
+      <tr><th>事件</th><th>攔？</th><th>原因</th></tr>
+      <tr><td><code>pointerdown</code>、<code>mousedown</code>、<code>click</code>、<code>dblclick</code></td><td>攔</td><td>點片語、按面板按鈕、拖曳選取、點空白處收起選取</td></tr>
+      <tr><td><code>selectstart</code>、<code>contextmenu</code></td><td>攔</td><td>手機長按選字、長按選單</td></tr>
+      <tr><td><code>wheel</code>、<code>touchstart</code>、<code>touchmove</code></td><td>不攔</td><td>保留滑鼠滾輪與手指捲動</td></tr>
+      <tr><td><code>keydown</code></td><td>不攔</td><td>Tab 移到按鈕後按 Enter 產生的 <code>click</code> 本來就會被攔；不在允許清單的按鈕按不動</td></tr>
+    </table>
+  </section>
+
+  <section class="card">
+    <h2><span class="num">4</span>程式草稿</h2>
+    <p class="muted">給 implementer 的方向，實際寫法以 commit 為準。</p>
+    <pre><code><span class="cm">// frontend/src/demo/useDemoAutoplay.js（示意）</span>
+const BLOCK_EVENTS = ['pointerdown', 'mousedown', 'click', 'dblclick', 'selectstart', 'contextmenu'];
+
+let forced = true;          <span class="cm">// 每一輪（掛載、換一篇）開始時為 true</span>
+let selecting = false;      <span class="cm">// 自動播放自己在選取時放行</span>
+
+const block = (e) =&gt; {
+  if (!forced || selecting || !e.isTrusted) return;
+  if (e.target.closest?.('[data-demo-allow]')) return;
+  e.preventDefault();
+  e.stopPropagation();
+};
+
+const onInteract = () =&gt; { if (!forced) cancelAutoplay(); };  <span class="cm">// 強制期間不停止</span>
+
+<span class="cm">// 第一條分支回答播完（waitIdle 第一次看到 isBusy 為 false）→ endForced()</span>
+<span class="cm">// 手機停在按鈕、逾時、卸載 → cancelAutoplay() 也會 endForced()</span></code></pre>
+    <pre><code><span class="cm">// frontend/src/components/LandingPage.jsx（示意）</span>
+&lt;button data-demo-allow onClick={nextArticle}&gt;換一篇&lt;/button&gt;</code></pre>
+    <div class="warn"><b>放行自己的選取：</b>自動播放呼叫 <code>selectHint</code> 時用 <code>window.getSelection().addRange()</code>。為了保險，呼叫期間把 <code>selecting</code> 設為 true，避免瀏覽器在這時派出的 <code>selectstart</code> 被自己擋掉。</div>
+  </section>
+
+  <section class="card">
+    <h2><span class="num">5</span>決策表</h2>
+    <table>
+      <tr><th>問題</th><th>決定</th><th>來源</th></tr>
+      <tr><td>強制播到哪</td><td>第一條分支回答播完；手機到「建立分支」按鈕出現</td><td>使用者，2026-12-01</td></tr>
+      <tr><td>播放時的操作</td><td>示範區擋住點擊與選取；「開始使用」「登入」「換一篇」「隱私權說明」與捲動照常</td><td>使用者，2026-12-01</td></tr>
+      <tr><td>播完之後</td><td>不變：任何互動就停；不加「點空白不算」與「繼續示範」</td><td>使用者，2026-12-01</td></tr>
+      <tr><td>遮罩做法</td><td>window 捕獲階段攔截 + <code>isTrusted</code> + <code>data-demo-allow</code>，不加 div</td><td>實作細節（滾輪與觸控要能捲）</td></tr>
+      <tr><td>換一篇</td><td>重新強制播一輪</td><td>沿用現有行為</td></tr>
+      <tr><td><code>prefers-reduced-motion</code></td><td>不播放，也不攔截</td><td>沿用現有行為</td></tr>
+    </table>
+  </section>
+
+  <section class="card">
+    <h2><span class="num">6</span>練習</h2>
+    <ol>
+      <li>在 Console 執行 <code>addEventListener('click', e =&gt; console.log(e.isTrusted), true)</code>，分別用滑鼠點按鈕、執行 <code>document.querySelector('button').click()</code>，比較印出的值。</li>
+      <li>把第三個參數改成 <code>false</code>，在處理函式裡 <code>stopPropagation()</code>，按鈕的 onClick 還會執行嗎？為什麼？</li>
+      <li>在一段已選取的文字外 <code>mousedown</code> 並 <code>preventDefault()</code>，選取還在嗎？</li>
+      <li>如果遮罩是一個蓋住主對話的 div，滾輪捲動會發生什麼事？</li>
+    </ol>
+  </section>
+
+  <section class="card">
+    <h2><span class="num">7</span>實作紀錄</h2>
+    <p class="muted">尚未實作。</p>
+  </section>
+
+  <p class="muted" style="text-align:center">CT-Chat-Router · 2026-12-01</p>
+
+</div>
+</body>
+</html>
