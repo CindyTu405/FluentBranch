@@ -866,6 +866,7 @@ H3／H4 驗收：教學第 6 節「驗收指令」。
 | L1-10 | 「隱私權說明」從頂列移到底部說明列句子後面；桌面標語欄改往右漸層淡出、拿掉右側分隔線 | `LandingPage.jsx` | 同上 |
 | L1-11 | 底部說明列改成像輸入框的浮動圓角卡片（左右內縮、往上抬、陰影） | `LandingPage.jsx` | 同上 |
 | L1-12 | 訪客從聊天回首頁：側欄「隱私權說明」左邊加「回首頁」（只有訪客）；瀏覽器上一頁／下一頁在首頁與聊天之間切換（`pushState`／`popstate`，網址不變）；回首頁時 App 隱藏不卸載；已是訪客再按「開始使用」不打 `/auth/guest`。教學：`docs/20261118_(L1-12)landing-back-guide.html` | `AuthGate.jsx`、`App.jsx`、`Sidebar.jsx` | `cd frontend && npm run build` 成功；`npx eslint src/components/AuthGate.jsx src/components/Sidebar.jsx src/App.jsx` 無新增錯誤；`grep -n "pushState\|popstate" frontend/src/components/AuthGate.jsx` 有輸出；`grep -n "回首頁" frontend/src/components/Sidebar.jsx` 有輸出；`npx playwright test e2e/chat.spec.js` 通過；瀏覽器清單 L1-12 |
+| L1-13 | 示範至少播完第一條分支：從掛載（或「換一篇」）到第一條分支回答播完（手機：建立分支按鈕出現）為強制期，期間互動不停止播放；window 捕獲階段攔截 `isTrusted` 的 pointerdown／mousedown／click／dblclick／selectstart／contextmenu（`preventDefault`＋`stopPropagation`），帶 `data-demo-allow` 的「開始使用」×2、「登入」、「換一篇」、「隱私權說明」放行；wheel／touch 不攔；強制期結束後行為同前。`prefers-reduced-motion` 不播放也不攔。教學：`docs/20261201_(L1-13)landing-forced-demo-guide.html` | `frontend/src/demo/useDemoAutoplay.js`、`LandingPage.jsx` | `cd frontend && timeout 300 npm run build` 成功；`timeout 120 npx eslint src/demo/useDemoAutoplay.js src/components/LandingPage.jsx` 無錯誤；`grep -c "data-demo-allow" src/components/LandingPage.jsx` → 5；`timeout 300 npx playwright test e2e/chat.spec.js` 2 passed；瀏覽器清單 L1-13 |
 
 **狀態（2026-11-14）**：L1-1 `5cd50e9`、L1-2 `f1bab28`、L1-3 `c41ca25`、L1-4 `5fa71f6`、L1-5 `6e66bd4`、L1-6 `4ccd82f`、L1-7 `23dbe12`、L1-8 `d19604b`，都在 `feat/landing-guest`，未 push、未合併。指令類驗收（build、eslint、grep）已通過；L1-5 到 L1-8 由使用者在瀏覽器看過後同意 commit。下方瀏覽器清單尚未逐項跑完（Claude 沒有做瀏覽器驗證；第 9 項正式介面回歸與手機版待確認）。第二段（S-U3 訪客模式＋BYOK）已確認的決定見文末「G2」一節。
 
@@ -879,6 +880,15 @@ H3／H4 驗收：教學第 6 節「驗收指令」。
 5. 在首頁（訪客、從聊天回來）重新整理 → 停在首頁。
 6. 登入的使用者：側欄沒有「回首頁」；登出照常回首頁。
 7. 訪客開登入覆蓋層後按上一頁 → 覆蓋層關閉、回首頁。
+
+**L1-13 瀏覽器清單**（桌面 1280 與手機 375 各一次；狀態 2026-12-01：教學已寫，等使用者說「開始」；分支 `feat/landing-forced-demo`）
+1. 桌面：進首頁 1 秒內點主對話空白處、點虛線片語 → 沒反應，假游標照常走完第一條分支，回答播完。
+2. 桌面：強制期間拖曳選取主對話文字 → 選不起來；自動播放選好的片語不會被點掉。
+3. 桌面：強制期間用滾輪捲主對話 → 可以捲，播放不中斷。
+4. 桌面：強制期間按「換一篇」→ 換文章並從頭強制播；按「開始使用」／「登入」→ 照常；「隱私權說明」開新分頁。
+5. 桌面：第一條分支回答播完後點一下 → 自動播放停止（同以前）；之後片語可以點。
+6. 手機：進首頁約 3 秒內點片語 → 沒反應；「建立分支」按鈕出現後可以點，也能用手指捲主對話。
+7. 系統開「減少動態效果」→ 不播放，進首頁立刻能點片語。
 
 **瀏覽器驗收清單**（桌面 ≥ 768 與手機 < 768 各做一次）
 1. 未登入打開網站 → 看到首頁（標語、開始使用、一篇範例），不是登入頁。
