@@ -183,7 +183,12 @@ const onInteract = () =&gt; { if (!forced) cancelAutoplay(); };  <span class="cm
 
   <section class="card">
     <h2><span class="num">7</span>實作紀錄</h2>
-    <p class="muted">尚未實作。</p>
+    <table>
+      <tr><th>項目</th><th>結果</th></tr>
+      <tr><td>commit</td><td><code>f086a9a</code>（分支 <code>feat/landing-forced-demo</code>），改 <code>useDemoAutoplay.js</code>、<code>LandingPage.jsx</code>，寫法同第 4 節草稿</td></tr>
+      <tr><td>指令驗收</td><td>build 成功；eslint 無錯誤；<code>data-demo-allow</code> 5 個；<code>e2e/chat.spec.js</code> 2 passed</td></tr>
+      <tr><td>瀏覽器</td><td>暫時的 Playwright 腳本（真實滑鼠事件、假 API）：強制期間點片語與拖曳選取無效、回答播放中點擊不停止、播完後點擊停止且片語可點；「換一篇」「登入」可按；滾輪往上捲有效；手機 375 按鈕出現前點片語無效、之後可按；減少動態效果時立刻可點。觸控長按未測。</td></tr>
+    </table>
   </section>
 
   <p class="muted" style="text-align:center">CT-Chat-Router · 2026-12-01</p>
