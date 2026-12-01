@@ -110,7 +110,7 @@ export default function LandingPage({ onStart, onLogin, starting = false }) {
   };
 
   // 自動播放：游標位置與是否顯示由 hook 決定。
-  // 自動播放會把所有虛線片語依序點完；使用者互動即停止這一輪，按「換一篇」會重新開始。
+  // 第一條分支一定播完（期間擋掉選取與點擊，白名單元素除外）；之後使用者互動即停止這一輪，按「換一篇」會重新開始。
   const cursor = useDemoAutoplay({
     scrollContainerRef,
     selectHint,
@@ -265,6 +265,7 @@ export default function LandingPage({ onStart, onLogin, starting = false }) {
           <button
             type="button"
             onClick={onLogin}
+            data-demo-allow
             className="min-h-[36px] px-3 text-sm font-semibold text-[#51A8DD] hover:bg-[#E8F1F5] rounded-lg cursor-pointer"
           >
             登入
@@ -284,6 +285,7 @@ export default function LandingPage({ onStart, onLogin, starting = false }) {
           <button
             type="button"
             onClick={onStart}
+            data-demo-allow
             disabled={starting}
             className="hidden md:block mt-3 md:mt-8 min-h-[44px] px-6 md:px-8 rounded-xl bg-[#51A8DD] hover:bg-[#3d97cf] text-white font-semibold shadow-sm cursor-pointer transition-colors disabled:opacity-60 disabled:cursor-default"
           >
@@ -298,6 +300,7 @@ export default function LandingPage({ onStart, onLogin, starting = false }) {
             <button
               type="button"
               onClick={nextArticle}
+              data-demo-allow
               className="flex items-center gap-1.5 flex-shrink-0 min-h-[32px] px-2.5 rounded-lg border border-[#7DB9DE] bg-white hover:bg-[#E8F1F5] text-gray-600 cursor-pointer"
             >
               <RefreshCw className="w-3.5 h-3.5" />
@@ -324,6 +327,7 @@ export default function LandingPage({ onStart, onLogin, starting = false }) {
               按「開始使用」即可自行輸入問題。
               <a
                 href="/privacy.html"
+                data-demo-allow
                 target="_blank"
                 rel="noopener"
                 className="ml-2 whitespace-nowrap text-xs text-gray-500 hover:text-gray-700 underline underline-offset-2"
@@ -334,6 +338,7 @@ export default function LandingPage({ onStart, onLogin, starting = false }) {
             <button
               type="button"
               onClick={onStart}
+              data-demo-allow
               disabled={starting}
               className="flex-shrink-0 min-h-[36px] px-4 rounded-xl bg-[#51A8DD] hover:bg-[#3d97cf] text-white text-sm font-semibold cursor-pointer disabled:opacity-60 disabled:cursor-default"
             >
