@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 
 // 落地頁自動播放：假游標示範「選取片語 → 建立分支 → 分支播放」，依序點開文章內所有虛線片語。
-// 使用者互動（pointerdown／keydown／wheel／touchstart）會停止這一輪；「換一篇」（restartKey 改變）才會重新開始。
+// 每一輪開頭是「強制」階段：第一條分支播完前不因互動停止，並擋掉選取與點擊（data-demo-allow 的元素除外）。
+// 之後使用者互動（pointerdown／keydown／wheel／touchstart）會停止這一輪；「換一篇」（restartKey 改變）才會重新開始。
 // 所有計時器與 rAF 都收進 pending，停止時一次取消。
 
 // 時間參數（調速改這裡）
@@ -16,6 +17,7 @@ const BUSY_POLL_TIMEOUT_MS = 30000; // 等分支回答播完最多等多久，�
 const SCROLL_MS = 500; // 把下一個片語捲進畫面後等多久
 
 const INTERACTION_EVENTS = ['pointerdown', 'keydown', 'wheel', 'touchstart'];
+const BLOCK_EVENTS = ['pointerdown', 'mousedown', 'click', 'dblclick', 'selectstart', 'contextmenu'];
 const HIDDEN = { left: 0, top: 0, visible: false };
 
 // selectHint 由 LandingPage 傳入；scrollContainerRef 為主對話捲動容器的 ref
@@ -39,6 +41,8 @@ export default function useDemoAutoplay({ scrollContainerRef, selectHint, isBusy
     // 尚未執行的計時器／rAF 的取消函式
     const pending = new Set();
     let stopped = false;
+    let forced = true;
+    let selecting = false; // 自己呼叫 selectHint 時不能被 block 擋掉
 
     const later = (fn, ms) => {
       const id = window.setTimeout(() => {
@@ -58,7 +62,19 @@ export default function useDemoAutoplay({ scrollContainerRef, selectHint, isBusy
       pending.add(cancel);
     };
 
-    const onInteract = () => cancelAutoplay();
+    const onInteract = () => {
+      if (!forced) cancelAutoplay();
+    };
+    const block = (e) => {
+      if (!forced || !e.isTrusted || selecting) return;
+      if (e.target.closest?.('[data-demo-allow]')) return;
+      e.preventDefault();
+      e.stopPropagation();
+    };
+    const endForced = () => {
+      forced = false;
+      BLOCK_EVENTS.forEach((type) => window.removeEventListener(type, block, true));
+    };
     const removeListeners = () => {
       INTERACTION_EVENTS.forEach((type) => window.removeEventListener(type, onInteract, true));
     };
@@ -67,6 +83,7 @@ export default function useDemoAutoplay({ scrollContainerRef, selectHint, isBusy
     function cancelAutoplay() {
       if (stopped) return;
       stopped = true;
+      endForced();
       pending.forEach((cancel) => cancel());
       pending.clear();
       setCursor(HIDDEN);
@@ -103,7 +120,12 @@ export default function useDemoAutoplay({ scrollContainerRef, selectHint, isBusy
     // 選取該片語，然後等按鈕出現
     const step3 = (target) => {
       if (!target.isConnected) return cancelAutoplay();
-      selectHintRef.current?.({ id: target.getAttribute('data-branch') });
+      selecting = true;
+      try {
+        selectHintRef.current?.({ id: target.getAttribute('data-branch') });
+      } finally {
+        selecting = false;
+      }
       poll(Date.now());
       return undefined;
     };
@@ -146,13 +168,17 @@ export default function useDemoAutoplay({ scrollContainerRef, selectHint, isBusy
 
     // 等目前這條分支的回答播完：播完後停 BETWEEN_MS 再點下一個；超過 BUSY_POLL_TIMEOUT_MS 就停止
     const waitIdle = (startedAt) => {
-      if (!isBusyRef.current) return later(() => startNext(false), BETWEEN_MS);
+      if (!isBusyRef.current) {
+        endForced();
+        return later(() => startNext(false), BETWEEN_MS);
+      }
       if (Date.now() - startedAt >= BUSY_POLL_TIMEOUT_MS) return cancelAutoplay();
       later(() => waitIdle(startedAt), POLL_MS);
       return undefined;
     };
 
     INTERACTION_EVENTS.forEach((type) => window.addEventListener(type, onInteract, true));
+    BLOCK_EVENTS.forEach((type) => window.addEventListener(type, block, true));
     later(() => startNext(true), START_DELAY_MS);
 
     return () => cancelAutoplay();
